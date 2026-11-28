@@ -69,6 +69,14 @@ theorem erasure_subst_cons {a : Action Term} {σ : Subst Term} :
 theorem erasure_subst_ren_n {n : Nat} :
   Action.erase (re n) = re n := by trivial
 
+  -- TODO: show that 0 is free in b 
+  -- (substitution has no var)
+  -- See Apoorv lemma + erasure on substitution.
+  -- Need to generalize to arbitrary number of typed lambdas AND patterns.
+  -- Something similar to prove strengthening.
+  -- Look at Core.Ty.FreeVars
+  -- FV.var_not_in_one_more -> use this generalization
+ 
 theorem erasure_ren {t : Term} {r : Ren Term} :
   ⟦Term.rmap r t⟧ = Untyped.Term.rmap { act := r.act } ⟦t⟧ := by
     cases t <;> try simp[Term.erase] <;> try apply erasure_ren
@@ -220,7 +228,8 @@ theorem erasure_su_cons (t : Term) :
         simp
         contradiction
       contradiction
-    repeat sorry
+    case cast => cases n <;> try simp
+    case mtch => cases n <;> try simp
 
 theorem erasure_sub_tm_su (b : Term) :
   ⟦b[su t :: Subst.id Term]⟧
