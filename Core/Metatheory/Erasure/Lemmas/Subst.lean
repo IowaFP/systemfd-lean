@@ -118,7 +118,14 @@ theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
   simp[Subst.act, SubstAction.act]
   generalize zdef : σ.inner x = z
   cases z <;> try simp
-  case _ t => apply erasure_ren
+  case _ t => 
+    cases t
+    case tbind =>
+      simp
+      sorry
+    repeat sorry
+  -- case _ t => apply erasure_ren
+  repeat sorry
 
 -- theorem erasure_sub_tm_lam (σ : Subst Term) :
 --   ⟦(λ[a]t)[σ]⟧ = ⟦λ[a]t⟧[⟦σ⟧] := by
@@ -126,6 +133,20 @@ theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
 --   cases t
 --   case _ => sorry
 --   repeat sorry
+
+theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
+    ⟦t⟧[⟦re 0 :: σ ∘ Ren.succ Term⟧] =
+    ⟦t⟧[re 0 :: ⟦σ⟧ ∘ Ren.succ Untyped.Term] := by sorry
+    -- Untyped.Term.smap
+    --   (re 0 ::
+    --     {
+    --         inner := fun n =>
+    --           match σ.inner n with
+    --           | re n => re n
+    --           | su t => su ⟦t⟧ } ∘
+    --       Ren.succ Untyped.Term)
+    --   ⟦t⟧ := by sorry
+
 
 -- set_option pp.notation false
 theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
@@ -152,13 +173,21 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
     apply And.intro <;> apply erasure_sub_tm
   | .ctor2 .apptc _ _ => by rfl
   | .lam a t => by
-      simp[LeanSubst.smap, -Subst.erase]
-      rw[←show ⟦Ren.succ Term⟧ = Ren.succ Untyped.Term by trivial] 
-      rw[←erasure_subst_ren]
-      generalize hs : σ ∘ Ren.succ Term = s
-      rw[←show ⟦re 0⟧ = re 0 by simp]
-      rw[←erasure_subst_cons (a := re 0)]
-      apply erasure_sub_tm
+      simp[LeanSubst.smap, Subst.erase]
+      generalize hs : (re 0 :: σ ∘ Ren.succ Term) = s
+      have ih := erasure_sub_tm s t
+      simp[LeanSubst.smap] at ih
+      rw[ih]
+      subst s 
+      apply erasure_sub_tm_ren
+      -- rw[←show ⟦Ren.succ Term⟧ = Ren.succ Untyped.Term by trivial] 
+      -- cases t <;> try simp
+      -- rw[←erasure_subst_ren]
+      -- generalize hs : σ ∘ Ren.succ Term = s
+      -- rw[←show ⟦re 0⟧ = re 0 by simp]
+      -- rw[←erasure_subst_cons (a := re 0)]
+      -- apply erasure_sub_tm
+      repeat sorry
   | .tbind .allc _ t => by
     simp[Subst.hcompose_ren]
     sorry
