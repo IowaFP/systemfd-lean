@@ -71,7 +71,7 @@ theorem erasure_subst_ren_n {n : Nat} :
 
 theorem erasure_ren {t : Term} {r : Ren Term} :
   ⟦Term.rmap r t⟧ = Untyped.Term.rmap { act := r.act } ⟦t⟧ := by
-    cases t <;> try simp[Term.erase]
+    cases t <;> try simp[Term.erase] <;> try apply erasure_ren
     case _ =>
       funext n
       apply erasure_ren
@@ -82,18 +82,26 @@ theorem erasure_ren {t : Term} {r : Ren Term} :
       case app => 
         apply And.intro <;> try apply erasure_ren
     case _ a _ t => 
-      cases a <;> try simp <;> try apply erasure_ren
+      cases a <;> try simp
+      case allc => apply erasure_ren
       case lamt => 
-        
+         
         cases t <;> try simp <;> cases r <;> try simp[Ren.cons]
         case _ a act => 
           -- TODO: requires showing that act 0 = 0, act (n + 1) = act n + 1
           cases a <;> try simp
           repeat sorry
         repeat sorry
-    case _ => sorry
-    case _ => sorry
-    case _ => sorry
+    case _ =>
+      apply And.intro
+      case _ =>
+        funext
+        apply erasure_ren
+      case _ _ _ vm pmn vn =>
+        funext i
+        generalize hp : pmn i = p
+        generalize hv : vn i = v
+        repeat sorry
 
 theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
   ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by
