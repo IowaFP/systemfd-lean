@@ -12,9 +12,6 @@ open List
 
 namespace Core
 
--- theorem GlobalEnv.lookup_singleton_defn_some :
---   lookup x [.defn x a t] = some (.defn x a t) := by simp[lookup]
-
 theorem GlobalEnv.lookup_singleton_some_eq :
   lookup x1 [.defn y a1 t1] = some (.defn x2 a2 t2)
   → x1 = y ∧ x1 = x2 ∧ a1 = a2 ∧ t1 = t2 := by
@@ -26,19 +23,6 @@ theorem GlobalEnv.lookup_singleton_some_eq :
 
 theorem GlobalEnv.lookup_inst_none :
   lookup x [.inst s pm t] = none := by simp[lookup]
-
--- theorem GlobalEnv.lookup_data_none :
---   x ≠ y → lookup x [.data n y K ctors] = none := by 
---     intros hnxy
---     simp[lookup]
---     split
---     contradiction
---     cases ctors <;> try simp
---     case _ =>
---       apply And.intro
---       case _ => 
---         sorry
---       case _ => sorry
 
 theorem GlobalEnv.lookup_data_vec_elim :
   x ≠ z 
@@ -106,6 +90,19 @@ theorem GlobalEnv.lookup_nomatch :
   subst hxy
   simp[lookup] at h
 
+theorem lookup_erasure_ty_none {g : Global}:
+  ⟦g⟧ = .erased
+  → lookup x [g] ≠ some (.defn y a t) := by 
+  intros h
+  cases g <;> try simp[lookup] <;> try grind
+  case _ ctors =>
+    split <;> try simp
+    case _ =>
+      cases ctors <;> try simp
+      intros ha
+      repeat sorry
+  case _ =>  simp at h
+
 theorem lookup_erasure_singleton_some :
  lookup x [g] = some (.defn y a t)
   → Untyped.lookup x [⟦g⟧] = some (.defn y ⟦t⟧)
@@ -122,16 +119,14 @@ theorem lookup_erasure_singleton_some :
       rw[←hx1y, hx12]
       rw[ht12]
     case h_2 =>
-      simp
       rw[GlobalEnv.lookup_inst_none] at h
       contradiction
     case h_3 g' hp1 hp2 =>
-      simp
       rw[GlobalEnv.lookup_singleton_elim h] at h
-
-      sorry
-      -- have h2 := GlobalEnv.lookup_from_some h
-      -- exact hp1 y a t h2
+      have he : ⟦g⟧ = .erased := by 
+        cases g <;> try simp <;> try grind
+      exfalso
+      apply lookup_erasure_ty_none he h
 
 theorem lookup_erasure_singleton_none :
  lookup x [g] = none
