@@ -99,8 +99,14 @@ theorem lookup_erasure_ty_none {g : Global}:
     split <;> try simp
     case _ =>
       cases ctors <;> try simp
-      intros ha
-      repeat sorry
+      intros ha h1
+      have h2 := Vec.foldr_or_val_some.mp h1
+      cases h2 <;> try simp
+      case _ h2 => 
+        obtain ⟨i, h2⟩ := h2
+        have ⟨h3, h4⟩ := h2
+        grind
+      case _ h2 => grind
   case _ =>  simp at h
 
 theorem lookup_erasure_singleton_some :
