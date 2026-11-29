@@ -136,7 +136,13 @@ theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
 
 theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
     ⟦t⟧[⟦re 0 :: σ ∘ Ren.succ Term⟧] =
-    ⟦t⟧[re 0 :: ⟦σ⟧ ∘ Ren.succ Untyped.Term] := by sorry
+    ⟦t⟧[re 0 :: ⟦σ⟧ ∘ Ren.succ Untyped.Term] := by
+    generalize hs : re 0 :: σ ∘ Ren.succ Term = s
+    cases t <;> try simp[LeanSubst.smap] <;> try trivial
+    case _ a =>
+      cases s.inner a <;> try simp
+      sorry
+    repeat sorry
     -- Untyped.Term.smap
     --   (re 0 ::
     --     {
