@@ -141,7 +141,7 @@ theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
     cases t <;> try simp[LeanSubst.smap] <;> try trivial
     case _ a =>
       cases s.inner a <;> try simp
-      sorry
+      repeat sorry
     repeat sorry
     -- Untyped.Term.smap
     --   (re 0 ::
