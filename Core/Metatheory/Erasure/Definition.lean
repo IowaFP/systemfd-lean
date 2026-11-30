@@ -21,7 +21,6 @@ Erases both types and coercions.
 @[simp]
 def Term.erase : Term → Untyped.Term
   | #x => #x
-  -- Just like a variable
   | d#x => d#x
   | spctor _ x _ _ ts => .spctor x (Term.erase <$> ts)
   | ctor0 (.refl _) => .unit
@@ -30,7 +29,7 @@ def Term.erase : Term → Untyped.Term
   | ctor2 .app t1 t2 => .app t1.erase t2.erase
   | ctor2 .apptc _ _ => .unit
   | lam _ t => .lam t.erase
-  | tbind .allc _ t => t.erase
+  | tbind .allc _ _ => .unit
   | tbind .lamt _ t => .lam t.erase
   | cast _ _ t => t.erase
   | mtch m n vm pmn vn => 

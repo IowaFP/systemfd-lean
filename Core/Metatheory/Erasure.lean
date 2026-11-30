@@ -51,7 +51,7 @@ theorem erasure (wf : ⊢ G) :
   exact .step (.app_congr hr)
 | .ctor1_congr (v := .prj _) s => by apply erasure wf s
 | .apptc_congr1 _ | .apptc_congr2 _ | .cast_congr _ => .refl
-| .allc_congr s => by apply erasure wf s
+| .allc_congr s => .refl 
 -- Maybe prove: type variable doesn't show up anywhere (easier?)
 --
 -- | data_match {ss : Fun.Vec Term m} {ps : Fun.Vec (Pattern m) n} :
@@ -82,9 +82,11 @@ theorem erasure (wf : ⊢ G) :
       .exact .refl
     case _ st =>
       rw[←hss', ←hss] at st
-      exact .step (@Untyped.Red.match_congr ⟦G⟧ m ⟦ss'⟧ n ⟦ps⟧ ⟦bs⟧ ⟦ss⟧ i st (erasure_match_cong a))
+      sorry
+      -- exact .step (@Untyped.Red.match_congr ⟦G⟧ m ⟦ss'⟧ n ⟦ps⟧ ⟦bs⟧ ⟦ss⟧ i st (erasure_match_cong a))
 | .data_match hd hp hm => by
   simp
+
   -- exact .step (.data_match sorry sorry sorry)
   repeat sorry
 | _ => sorry

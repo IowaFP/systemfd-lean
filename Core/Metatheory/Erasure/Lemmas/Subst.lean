@@ -30,7 +30,7 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
     apply And.intro <;> try apply erasure_subst_ty
 | .ctor2 .apptc _ _ => by rfl
 | .cast _ _ t => by simp; apply erasure_subst_ty
-| .tbind .allc _ t => by simp; apply erasure_subst_ty
+| .tbind .allc _ t => by simp
 | .tbind .lamt _ t => by simp; apply erasure_subst_ty
 | .mtch m n vm pmn vn => by
     simp; apply And.intro; funext;
@@ -91,7 +91,6 @@ theorem erasure_ren {t : Term} {r : Ren Term} :
         apply And.intro <;> try apply erasure_ren
     case _ a _ t => 
       cases a <;> try simp
-      case allc => apply erasure_ren
       case lamt => 
          
         cases t <;> try simp <;> cases r <;> try simp[Ren.cons]
