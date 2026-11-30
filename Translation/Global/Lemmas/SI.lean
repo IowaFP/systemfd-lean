@@ -64,6 +64,26 @@ theorem mk_inst_mth_SI_shape {Γ' : Intermediate.GlobalEnv} :
       rcases e with ⟨⟨e1, ⟨e2, e3⟩⟩, e4⟩; subst e1; subst e2; subst e3; subst e4; simp
   simp at h
 
+
+theorem mk_inst_fd_SI_shape {Γ : Intermediate.GlobalEnv} :
+  mk_inst_fd_SI Γ C iname mn τ = .ok is ->
+  ∀ k, (hk : k < is.length) -> ∃ (pat : Core.Pattern 2) , is[k]? = some ⟨mn, 2, pat⟩ ∧ τ.2.2.2.2.2.2.1 = 2
+:= by
+  intro h
+  unfold mk_inst_fd_SI at h <;> simp at h
+  split at h
+  case _ h =>
+    split at h <;> try simp [pure, Except.pure, bind, Except.bind_eq_ok_iff] at h;
+    rcases h with ⟨s, h1, b, h2, a1, b1, h3⟩;
+  --   split at h3 <;> simp at h3
+  --   subst i;
+  --   case _ e =>
+  --     rcases e with ⟨⟨e1, ⟨e2, e3⟩⟩, e4⟩; subst e1; subst e2; subst e3; subst e4; simp
+  -- simp at h
+    sorry
+  sorry
+
+
 theorem mk_superclass_om_shape {n na nb nc : Nat} {Ks : Vec Core.Kind n}
   {Ks1 : Vec Core.Kind na} {As : Vec Core.Ty nc} {Ks2 : Vec Core.Kind nb} {tys : List (Fin n)} :
   Surface.mk_superclass_om cls Ks SC tys = ⟨na, Ks1, nb, Ks2, nc, As, R⟩ ->
@@ -229,6 +249,36 @@ theorem mk_inst_scs_SI_indexing {Γ' : Intermediate.GlobalEnv} :
   have l := mk_inst_scs_SI_length h
   have lem :=  mk_inst_scs_SI_indexing2 h k (insts[k]) (mτs[k]) (by grind) (by grind)
   apply lem
+
+
+theorem mk_inst_fds_SI_indexing {Γ' : Intermediate.GlobalEnv} {fdτs : List (String × List (Fin n) × Fin n × Core.SpineTy)} {fds : List (String × (m : Nat) × Core.Pattern m)}:
+  (p : mk_inst_fds_SI Γ' C iname fdτs  = .ok fds) ->
+  (∀ k : Nat, (hi : k < fds.length) ->
+    ∃ j : Nat, ∃ (hj : j < fdτs.length),
+    ((List.map (λ x => (x.1, x.2.2.2)) fdτs)[j]'(by grind)).1 = fds[k].fst ∧
+        Intermediate.spine_pattern_size ((List.map (fun x => (x.1, x.2.2.2)) fdτs)[j]'(by grind)).2 = fds[k].snd.fst
+
+)
+:= by
+  intro h k hk
+  fun_induction mk_inst_fds_SI generalizing fds k
+  · cases h; cases hk
+  · case _ mn hd tl ih =>
+    simp [bind, Except.bind_eq_ok_iff] at h
+    rcases h with ⟨fds', h1, fds, h3, h4⟩; cases h4
+    cases Nat.decLt k fds.length
+    case _ hk =>
+      replace ih := ih h1 (k - fds.length) (by grind);
+      rcases ih with ⟨j, hj, ih⟩
+      exists j + 1; simp; simp [List.getElem_append_right (as := fds) (bs := fds') (i := k) (h₁ := by grind)]; exists hj
+      grind
+    case _ hk =>
+      exists 0; simp; simp [List.getElem_append_left hk];
+      replace h1 := mk_inst_fd_SI_shape h3 k hk;
+      rcases h1 with ⟨pat, h1⟩
+      simp [List.getElem?_eq_some_iff] at h1; rcases h1 with ⟨hk, h1⟩
+      rcases hk with ⟨_, hk⟩
+      simp [h1, hk]
 
 theorem mk_inst_fd_SI_exhaustive {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :
   mk_inst_fd_SI
@@ -1080,9 +1130,9 @@ theorem translate_SI_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalE
         have lem1 := mk_inst_scs_SI_length h4
         replace lem3 :=  mk_inst_scs_SI_indexing h4 i (by grind)
         apply And.intro; apply Eq.symm lem3.1; apply Eq.symm lem3.2
-      · have lem3 := mk_inst_mths_SI_length h3; rcases lem3 with ⟨l1, l2⟩; sorry -- grind
-      · have lem1 := mk_inst_scs_SI_length h4; sorry -- apply lem1
-      · sorry
+      · apply mk_inst_fds_SI_indexing h5
+      · have lem3 := mk_inst_mths_SI_length h3; rcases lem3 with ⟨l1, l2⟩; grind;
+      · have lem1 := mk_inst_scs_SI_length h4; apply lem1
 
     · apply ih wftl h1
 
