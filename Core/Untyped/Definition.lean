@@ -16,6 +16,33 @@ inductive Term : Type where
 | lam : Term -> Term
 | mtch m n : Fun.Vec Term m -> Fun.Vec (Pattern m) n -> Fun.Vec Term n -> Term
 
+def Term.beq : Term → Term → Bool
+  | .var x, .var y => x == y
+  | .defn x, .defn y => x == y
+  | .spctor (n := n1) s1 v1, .spctor (n := n2) s2 v2 =>
+      if h : n1 = n2 then
+        -- Might be hard to put in Lilac
+        -- due to need for mutual recursion
+        s1 == s2 && (List.finRange n1).all fun i =>
+        Term.beq (v1 i) (v2 (Fin.cast h i))
+      else
+        false
+  | .app t1 t2, .app t3 t4 => 
+    Term.beq t1 t3 && Term.beq t2 t4
+  | .lam t1, .lam t2 => Term.beq t1 t2
+  | .mtch (m := m1) (n := n1) vm1 pmn1 vn1,
+    .mtch (m := m2) (n := n2) vm2 pmn2 vn2 =>
+    if h : m1 = m2 ∧ n1 = n2 then
+      let b1 := (List.finRange m1).all fun i => Term.beq (vm1 i) (vm2 (Fin.cast h.1 i))
+      let b2 := (List.finRange n1).all fun i => Term.beq (vn1 i) (vn2 (Fin.cast h.2 i))
+      let bp := (List.finRange n1).all fun i => pmn1 i == (h.1 ▸ (pmn2 (Fin.cast h.2 i)))
+      b1 && b2 && bp
+    else
+      false
+  | _, _ => false
+
+instance : BEq Term where
+  beq := Term.beq
 
 prefix:max "#" => Term.var
 prefix:max "d#" => Term.defn
@@ -60,6 +87,16 @@ instance : SubstMap Term Term where
 
 /-- Untyped constructor. -/
 def Constructor := String × (n : Nat) × Vec Term n
+
+def Constructor.beq : Constructor → Constructor → Bool
+  | ⟨s1, n1, v1⟩, ⟨s2, n2, v2⟩ =>
+    if h : n1 = n2 then
+      s1 == s2 && v1 == (h ▸ v2)
+    else 
+      false
+
+instance : BEq Constructor where
+  beq := Constructor.beq
 
 /-- Untyped Global -/
 -- TODO: add data

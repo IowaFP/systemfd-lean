@@ -76,6 +76,7 @@ def Subst.erase (σ : Subst Term) : Subst Untyped.Term :=
   {inner := λ n => Action.erase (σ.inner n)}
 
 notation "⟦" e "⟧" => Term.erase e
+notation "⟦" c "⟧" => Constructor.erase c
 notation "⟦" g "⟧" => Global.erase g
 notation "⟦" G "⟧" => GlobalEnv.erase G
 notation "⟦" pm "⟧" => Pattern.erase pm
