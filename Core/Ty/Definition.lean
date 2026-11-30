@@ -14,6 +14,7 @@ namespace Core
 inductive Kind : Type where
 | base : Kind
 | arrow : Kind -> Kind -> Kind
+deriving instance BEq for Kind
 
 notation "★" => Kind.base
 -- notation "◯" => Kind.base BaseKind.open
@@ -28,6 +29,7 @@ inductive Ty : Type where
 | all : Kind -> Ty -> Ty
 | app : Ty -> Ty -> Ty
 | eq : Kind -> Ty -> Ty -> Ty
+deriving instance BEq for Ty
 
 -- Us -> Es -> Ts -> R
 -- Us = "Universally quantified" types, will be applied in a pattern
