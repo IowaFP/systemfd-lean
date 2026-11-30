@@ -79,9 +79,12 @@ notation "⟦" e "⟧" => Term.erase e
 notation "⟦" c "⟧" => Constructor.erase c
 notation "⟦" g "⟧" => Global.erase g
 notation "⟦" G "⟧" => GlobalEnv.erase G
+-- notation "⟦" vm "⟧" => Vec.map vm Term.erase
+-- notation "⟦" vm "⟧" => Fun.Vec.map vm Term.erase
 notation "⟦" pm "⟧" => Pattern.erase pm
-notation "⟦" vm "⟧" => Term.erase <$> vm
 notation "⟦" pmn "⟧" => Pattern.erase <$> pmn
 notation "⟦" a "⟧" => Action.erase a
 notation "⟦" τ "⟧" => Ren.erase τ
 notation "⟦" σ "⟧" => Subst.erase σ
+
+#check Fun.Vec

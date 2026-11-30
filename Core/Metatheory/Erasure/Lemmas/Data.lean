@@ -7,5 +7,21 @@ open LeanSubst
 
 namespace Core
 
-def erasure_data_prop {vm : Vec Term m} {vcm : Vec Constructor m}:
-  Term.IsData v vm vcm → Untyped.Term.IsData (vm.map Term.erase) (vcm.map Constructor.erase) := by sorry
+def Fun.Vec.map {A B : Sort u} {n : Nat} (g : A → B) (v : Fun.Vec A n) : Fun.Vec B n :=
+  fun (i : Fin n) => g (v i)
+
+theorem erasure_data_prop {vm : Vec Term m} {vcm : Vec Constructor m}:
+  Term.IsData v vm vcm → Untyped.Term.IsData (vm.map Term.erase) (vcm.map Constructor.erase) := by
+  intros h
+  cases h
+  case _ => exact .nil 
+  case _ m1 m2 n x ts cs c t ct t1 t2 t3 hd hs hc =>
+    have hd' := erasure_data_prop hd
+    have hs' : .spctor c (Term.erase <$> t3) = ⟦t⟧ := by rw[←hs]; simp
+    let t3' := Fun.Vec.map Term.erase t3
+    have hc' : ⟨c, n, t3'⟩ = ⟦ct⟧ := by 
+      rw[←hc]; 
+      simp;
+      subst t3'
+      sorry
+    exact .cons hd' hs' hc'

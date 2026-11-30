@@ -142,6 +142,7 @@ theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
     case _ a =>
       cases s.inner a <;> try simp
       case _ => 
+        
         sorry
       case _ => 
         sorry
