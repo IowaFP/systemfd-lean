@@ -2098,7 +2098,7 @@ theorem translate_IC_wf_sound {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}
     rcases h4 with ⟨fdsΓ, h4, h5⟩
     cases h5
     cases wf; case _ mτs _ wftl wfhd =>
-    cases wfhd; case _ scsτs mτs j1 j2 j3 j4 j5 j6 j7 j8 =>
+    cases wfhd; case _ scsτs mτs j1 fdτs j3 j4 j5 j6 j7 j8 j9 =>
     replace ih := ih wftl h
     generalize odef : Core.Global.octor iname ⟨k1, Ks1, k2, Ks2, k3, As, (gt#cls_name).mkApps_nats ((List.range k1).map (·+k2)).reverse⟩ = octr at *
 
@@ -2119,9 +2119,9 @@ theorem translate_IC_wf_sound {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}
     have msΓwf : ⊢ (msΓ ++ (octr :: Γ')) := by
       rw[<-odef]; apply mk_inst_mths_IC_wf_sound (G1 := []) (G2 := msΓ) (G' := Γ')
       simp; rw[<-odef] at ihwf; apply ihwf
-      apply j6
+      apply j7
       rw[<-odef] at h1; apply h1
-      intro i hi hj; apply j7 i hi
+      intro i hi hj; apply j8 i hi
 
     have loop_pred_msΓ : EnvHasLoop (msΓ ++ octr :: Γ')
       := by apply EnvHasLoop.weaken_append msΓwf loop_pred
@@ -2129,22 +2129,19 @@ theorem translate_IC_wf_sound {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}
     have scsΓwf : ⊢ (scsΓ ++ (msΓ ++ octr :: Γ')) := by
       rw[<-odef]; apply mk_inst_scs_IC_wf_sound (G1 := msΓ) (G2 := scsΓ) (G' := Γ')
       simp; rw[<-odef] at msΓwf; apply msΓwf
-      apply j5
+      apply j6
       rw[<-odef] at h3; apply h3
-      intro i hi hj; apply j8 i hi
+      intro i hi hj; apply j9 i hi
 
     have loop_pred_scsΓ : EnvHasLoop (scsΓ ++ (msΓ ++ (octr :: Γ')))
       := by apply EnvHasLoop.weaken_append scsΓwf loop_pred_msΓ
 
     have fdsΓwf : ⊢ (fdsΓ ++ ((scsΓ ++ msΓ) ++ octr :: Γ')) := by
-      rw[<-odef]; apply mk_inst_fds_IC_wf_sound (G1 := scsΓ ++ msΓ) (G2 := fdsΓ) (G' := Γ') (fds_pats := fds)
+      rw[<-odef]; apply mk_inst_fds_IC_wf_sound (G1 := scsΓ ++ msΓ) (G2 := fdsΓ) (G' := Γ') (fds_pats := fds) (fdτs := fds_τs.map (λ x => (x.1, x.2.2.2)))
       · apply ih.2
       · simp; rw[<-odef] at scsΓwf; apply scsΓwf
       · simp; simp only [<-odef] at h4; apply h4
-      · sorry
-      sorry
-
-
+      · intro i hi; replace j5 := j5 i hi; grind
     have loop_pred_fdsΓ : EnvHasLoop (fdsΓ ++ (scsΓ ++ (msΓ ++ (octr :: Γ'))))
       := by apply EnvHasLoop.weaken_append (by simp at fdsΓwf; apply fdsΓwf) loop_pred_scsΓ
 
