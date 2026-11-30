@@ -142,6 +142,12 @@ inductive GlobalWf : GlobalEnv -> Global -> Prop where
     ((scτs[i]).1 = scs_impl[i].1) ∧
     (spine_pattern_size (scτs[i]).2 = (scs_impl[i]).2.1)) ->
 
+  (∀ (i : Nat) (hi : i < fds_impl.length),
+    ∃ (j : Nat) (hj : j < fdτs.length),
+      ((List.map (fun x => (x.fst, x.snd.snd.snd)) fdτs)[j]'(by grind)).fst = fds_impl[i].fst ∧
+        Intermediate.spine_pattern_size ((List.map (fun x => (x.fst, x.snd.snd.snd)) fdτs)[j]'(by grind)).snd
+          = fds_impl[i].snd.1) ->
+
   GlobalWf G (.instDecl ⟨x, cls_name, n, k2, k3, K, Ks2, As, fds_impl, scs_impl, mths_impl⟩)
 
 inductive ListGlobalWf : List Global -> Prop where
@@ -668,9 +674,9 @@ theorem EntryWf.from_lookup { G : Intermediate.GlobalEnv} :
   case _ e =>
     have wf' := wf
     cases wf; case _ wf =>
-    cases wf; case _ h1 _ _ _ _ =>
+    cases wf; case _ h1 _ _ _ _ _ =>
     simp at e; subst e; subst e; constructor;
-    sorry -- apply h1.weaken_global wf'; intro T h2; apply Ty.data?_global_weaken wf' h2
+    apply h1.weaken_global wf'; intro T h2; apply Ty.data?_global_weaken wf' h2
     simp [lookup]
 
 theorem lookup_none_ctor? {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :

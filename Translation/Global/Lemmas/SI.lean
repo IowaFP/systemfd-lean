@@ -1080,8 +1080,9 @@ theorem translate_SI_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalE
         have lem1 := mk_inst_scs_SI_length h4
         replace lem3 :=  mk_inst_scs_SI_indexing h4 i (by grind)
         apply And.intro; apply Eq.symm lem3.1; apply Eq.symm lem3.2
-      · have lem3 := mk_inst_mths_SI_length h3; rcases lem3 with ⟨l1, l2⟩; grind
-      · have lem1 := mk_inst_scs_SI_length h4; apply lem1
+      · have lem3 := mk_inst_mths_SI_length h3; rcases lem3 with ⟨l1, l2⟩; sorry -- grind
+      · have lem1 := mk_inst_scs_SI_length h4; sorry -- apply lem1
+      · sorry
 
     · apply ih wftl h1
 
@@ -1259,7 +1260,7 @@ theorem translate_SI_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
         split at h7 <;> try simp at h7
         · subst G'
           cases wf'; case _ wftl' wfhd' =>
-          cases wfhd'; case _ e K mτs''  scs_τs'' lki1 fds_τs'' lki2 _ _ _ _ _ =>
+          cases wfhd'; case _ e K mτs''  scs_τs'' lki1 fds_τs'' lki2 _ _ _ _ _ _ =>
           simp [lki] at lki2; rcases lki2 with ⟨e1, e2, e3, e4, e5⟩
           subst e1 e2 e3
           simp [Intermediate.lookup] at h1
