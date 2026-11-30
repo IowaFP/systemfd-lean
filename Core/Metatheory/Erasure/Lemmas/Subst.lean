@@ -156,6 +156,12 @@ theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
     --       Ren.succ Untyped.Term)
     --   ⟦t⟧ := by sorry
 
+theorem erasure_sub_unit (σ : Subst Untyped.Term) :
+  Untyped.Term.unit[σ] = .unit := by
+  simp[LeanSubst.smap]
+  repeat sorry
+
+#check @ re Untyped.Term
 
 -- set_option pp.notation false
 theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
@@ -191,7 +197,8 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
       apply erasure_sub_tm_ren
   | .tbind .allc _ t => by
     simp[Subst.hcompose_ren]
-    sorry
+    rw[←Untyped.Term.unit]
+    apply erasure_sub_unit ⟦σ⟧
   | .tbind .lamt _ t => by
     simp[Subst.hcompose_ren]
     sorry

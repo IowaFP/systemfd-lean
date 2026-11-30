@@ -85,6 +85,8 @@ theorem erasure (wf : ⊢ G) :
       sorry
       -- exact .step (@Untyped.Red.match_congr ⟦G⟧ m ⟦ss'⟧ n ⟦ps⟧ ⟦bs⟧ ⟦ss⟧ i st (erasure_match_cong a))
 | .data_match hd hp hm => by
+  have hd' := erasure_data_prop hd
+  have hp' := erasure_pattern_match hp
   simp
 
   -- exact .step (.data_match sorry sorry sorry)

@@ -30,3 +30,10 @@ theorem erasure_data_prop {vm : Vec Term m} {vcm : Vec Constructor m}:
       congr 2
       rw[Fun.Vec.map_to Term.erase t3]
     exact .cons hd' hs' hc'
+
+theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern m) n} {i : Fin n} :
+  Pattern.Match ctors (ps i)
+  → Untyped.Pattern.Match (ctors.map Constructor.erase) ⟦ps i⟧ := by 
+    sorry
+
+ -- theorem erasure_match_result 
