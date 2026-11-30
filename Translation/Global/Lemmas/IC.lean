@@ -387,6 +387,68 @@ theorem findIdx?_none_iff_lookup_name_none {mths : List (String × Core.SpineTy)
     cases h
     simp [<-ih] at h; apply And.intro; assumption; apply h
 
+theorem findIdx?_some_iff_lookup_name_some {mths : List (String × Core.SpineTy)} :
+  List.findIdx? (fun y => x == y.fst) mths = some i <->  (∃ j, ∃ (hj : j < mths.length), Core.lookup x (List.map (fun x => Core.Global.openm x.fst x.snd) mths) = Core.Entry.openm x mths[j].2 ∧ i = j)
+:= by
+  induction mths generalizing i <;> simp [Core.lookup]
+  case _ hd tl ih =>
+  apply Iff.intro
+  · intro h
+    simp [List.findIdx?_cons]at h;
+    split at h;
+    case _ =>
+      have e : (x = hd.fst) = True := by grind
+      cases h; simp [e]; symm; assumption
+    case _ =>
+      have e : (x = hd.fst) = False := by grind
+      simp [e]; simp at h; rcases h with ⟨j, h1, h2⟩;
+      subst i;
+      replace ih := @ih j; replace ih := ih.mp h1; rcases ih with ⟨j, hj, ih⟩
+      rcases ih with ⟨ih, e⟩; subst e
+      simp; rw[ih]; simp; apply hj
+  · intro h;
+    split at h
+    cases h
+    sorry --
+    sorry
+    -- simp [<-ih] at h; apply And.intro; assumption; apply h
+
+
+theorem findIdx?_some_iff_lookup_fd_name_some {mths : List (String × List (Fin n) × (Fin n) × Core.SpineTy)} : -- mth names are unique
+  List.findIdx? (fun y => x == y.fst) mths = some i <->  (∃ j, ∃ (hj : j < mths.length), Core.lookup x (List.map (fun x => Core.Global.openm x.fst x.2.2.2) mths) = Core.Entry.openm x mths[j].2.2.2 ∧ i = j)
+:= by
+  induction mths generalizing i <;> simp [Core.lookup]
+  case _ hd tl ih =>
+  apply Iff.intro
+  · intro h
+    simp [List.findIdx?_cons]at h;
+    split at h;
+    case _ =>
+      have e : (x = hd.fst) = True := by grind
+      cases h; simp [e]; symm; assumption
+    case _ =>
+      have e : (x = hd.fst) = False := by grind
+      simp [e]; simp at h; rcases h with ⟨j, h1, h2⟩;
+      subst i;
+      replace ih := @ih j; replace ih := ih.mp h1; rcases ih with ⟨j, hj, ih⟩
+      rcases ih with ⟨ih, e⟩; subst e
+      simp; rw[ih]; simp; apply hj
+  · intro h;
+    split at h
+    cases h
+    · replace ih := @ih i;
+
+      sorry --
+    · have e : (x = hd.fst) = False := by grind
+      simp [List.findIdx?_cons, e]; replace ih := @ih i;
+      rw [ih.2]; sorry
+      exists i; simp;
+      cases i;
+      case zero => simp at h; sorry
+      sorry
+    -- simp [<-ih] at h; apply And.intro; assumption; apply h
+
+
 
 theorem findIdx?_none_iff_lookup_fd_name_none {n : Nat} {mths : List (String × List (Fin n) × Fin n × Core.SpineTy)}
 : List.findIdx? (fun y => x == y.fst) mths = none <->  Core.lookup x (List.map (fun x => Core.Global.openm x.1 x.2.2.2) mths) = none
