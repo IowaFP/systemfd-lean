@@ -1301,7 +1301,57 @@ theorem Kinding.spine_lemma {s : String} {K : Core.Kind} {T : Core.Ty}:
 theorem lookup_fundep_openm_shape {G : Intermediate.GlobalEnv} (wf : ⊢ G):
   Intermediate.lookup mn G = some (Intermediate.Entry.openm mn cls .funDep ⟨na, Ks1, nb, Ks2, nc, As, R⟩) ->
   nb = 0 ∧ nc = 2 ∧ (∃ (T1 T2: Core.Ty) (tys1 tys2 : List Core.Ty), As ≍ #(T1, T2) ∧ T1.spine = some (cls, tys1) ∧ T2.spine = some (cls, tys2))
-:= by sorry
+:= by
+  intro h
+  induction wf
+  case _ => simp [Intermediate.lookup] at h
+  case _ wfhd wftl ih =>
+    cases wfhd
+    case data =>
+      simp [Intermediate.lookup] at h; split at h
+      case _ e => subst e; simp at h
+      case _ =>
+        replace h := Vec.foldr_or h
+        cases h
+        case _ h => rcases h with ⟨i, h⟩; simp at h
+        case _ h => apply ih h.2
+    case defn =>
+      simp [Intermediate.lookup] at h; split at h
+      case _ e => subst e; simp at h
+      case _ => apply ih h
+    case classDecl _  s _ Ks1 scs mτs c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 =>
+      simp [Intermediate.lookup] at h; split at h
+      case _ e => subst e; simp at h
+      split at h
+      case _ h1 =>
+        simp at h1;
+        split at h
+        case _ =>
+
+          sorry -- apply ih h
+        case _ h2 =>
+        split at h
+        apply ih h
+        cases h;
+      case _  h1 =>
+        simp [List.findIdx?_eq_some_iff_getElem] at h1
+        split at h;
+        · simp at h; -- rcases h with ⟨e1, e2, e3⟩; subst e1 e2 e3;
+          -- case _ i _ mn _ h2 =>
+          -- replace c8 := c8 i (by grind);
+          -- rcases c8 with ⟨mn, R, T, tys, T_shape, tys_eq, scsi, Rj⟩
+          -- simp [List.getElem?_eq_some_iff] at h2; rcases h2 with ⟨hi, h2⟩
+          -- simp [h2] at scsi; rcases scsi with ⟨e1, e2, e3⟩; subst e1 e2;
+          -- simp at e3; rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3;
+          -- rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3; rcases e3 with ⟨e1, e2⟩
+          -- subst e1; subst e2; simp; simp [tys_eq] at T_shape;
+          -- apply T_shape
+        · apply ih h
+    case inst =>
+      simp [Intermediate.lookup] at h; split at h
+      case _ e => subst e; simp at h
+      case _ => apply ih h
+
 
 theorem lookup_openm_index_funDep {G : Intermediate.GlobalEnv} (wf : ⊢ G):
   Intermediate.lookup mn G = some (Intermediate.Entry.openm mn cls .funDep spTy) ->

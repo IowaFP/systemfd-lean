@@ -988,6 +988,13 @@ def EqGraph.get_rep_view {G : GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G
        return ⟨rep_T, K, c, j⟩
   else none
 
+def EqGraph.get_rep_view_or_same {G : GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : EqGraph G Δ Γ)
+  (T1 : Ty) : Option ((T2 : Ty) × (K : Kind) × (t : Term) ×' G&Δ, Γ ⊢ t : (T1 ~[K]~ T2))
+:= match eG.get_rep_view wf T1 with
+   | some τ => τ
+   | none => match h : T1.infer_kind G Δ with
+    | some K => return ⟨T1, K, refl! T1, by apply Core.Typing.refl; apply infer_kind_sound h⟩
+    | none => none
 
 def EqGraph.ask (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv) (eG : EqGraph G Δ Γ) (K : Kind) :
   (T1 : Ty) -> (T2 : Ty) -> Option ((t : Term) ×' G&Δ, Γ ⊢ t : (T1 ~[K]~ T2))
