@@ -66,24 +66,6 @@ def AMCtx : GlobalEnv := [
 
   ] ++ CastCtx
 
-
--- #eval! do
---   match lookup "altMonoid2" AMCtx with
---   | some (.openm y ⟨_, Ks1, _, Ks2, n, Ts, R⟩) =>
---       if "altMonoid2" == y then
---         let Δ := (Ks1.list ++ Ks2.list).reverse
---         let (ζ, Γ) <- pattern_binders (.data .opn) AMCtx Δ n Ts #(⟨"AltList", 1, #(t#1), 0, 1⟩)
-
---         let t1 := (d#"appc").mkApps [t#1, gt#"List", t#0, t#0] [#0, refl! t#0]
---         let t2 := (d#"sym").mkApps [t#1 • t#0, gt#"List" • t#0] [t1]
---         let t3 := (inst! "MonList" #(gt#"List" • t#0) #(t#0) #(refl! (gt#"List" • t#0)).to)
---         let t4 := (d#"appc").mkApps [gt#"Monoid", gt#"Monoid", gt#"List" • t#0, t#1 • t#0] [refl! gt#"Monoid", t2]
---         let R' := (Term.cast t#0 t4 t3).infer_type AMCtx (ζ ++ Δ) Γ
---         return (ζ ++ Δ, Γ, R⟨Ren.add Ty ζ.length⟩, R') -- R'
---       else none
---   | _ => none
-
-
 #guard AMCtx.wf_globals == .some ()
 #guard AMCtx.check_open_exhaustive == some ()
 

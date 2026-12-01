@@ -40,41 +40,4 @@ def SCCtx : GlobalEnv := [
 #guard SCCtx.wf_globals == some ()
 #guard SCCtx.check_open_exhaustive == some ()
 
--- #eval! do
---   match lookup "eqOfOrd" OrdCtx with
---   | some (.openm y ⟨_, Ks1, _, Ks2, n, Ts, R⟩) =>
---       if "eqOfOrd" == y then
---         let Δ := (Ks1.list ++ Ks2.list).reverse
---         let (ζ, Γ) <- pattern_binders (.data .opn) OrdCtx Δ n Ts #(⟨"OrdEither", 1, #(t#0), 2, 3⟩)
-
---         let t3 := inst! "OrdEither" #(t#2) #(t#1, t#0) #(#2, #1, #0).to
---         let t4 := inst! "EqOfOrd" #(t#2) #() #(t3).to
---         let R' := t4.infer_type OrdCtx (ζ ++ Δ) Γ
---         return (ζ ++ Δ, Γ, R⟨Ren.add Ty ζ.length⟩, R') -- R'
---       else none
---   | _ => none
-
-
--- #eval! do
---   match lookup "compare" OrdCtx with
---   | some (.openm y ⟨_, Ks1, _, Ks2, n, Ts, R⟩) =>
---       if "compare" == y then
---         let Δ := (Ks1.list ++ Ks2.list).reverse
---         let (ζ, Γ) <- pattern_binders (.data .opn) OrdCtx Δ n Ts #(⟨"OrdEither", 1, #(t#0), 2, 3⟩)
-
---         let t1 := (d#"arrowc").mkApps [t#2, (gt#"Either" • t#1) • t#0, gt#"Ordering", gt#"Ordering"] [#0, refl! gt#"Ordering"]
---         let t2 := ((d#"arrowc").mkApps [t#2, (gt#"Either" • t#1) • t#0, t#2 -:> gt#"Ordering", ((gt#"Either" • t#1) • t#0) -:> gt#"Ordering"]) [#0, t1]
---         let t3 := ((d#"sym" •[t#2 -:> (t#2 -:> gt#"Ordering")]) •[((gt#"Either" • t#1) • t#0) -:> (((gt#"Either" • t#1) • t#0) -:> gt#"Ordering")]) • t2
-
---         let t4 := Term.cast t#0 t3 ((d#"compEither").mkApps [t#1, t#0] [#2, #1])
---         let R' <- t4.infer_type OrdCtx (ζ ++ Δ) Γ
---         return (ζ ++ Δ, Γ, R⟨Ren.add Ty ζ.length⟩, R') -- R'
---       else none
---   | _ => none
-
-
--- #eval (((openm! "compare" #(t#1) #() #(#5).to))).infer_type OrdCtx [★, ★] [gt#"Ord" • t#1, gt#"Ord" • t#0, ((gt#"Either" • t#1) • t#0), ((gt#"Either" • t#1) • t#0), t#1, t#1].reverse
-
--- #eval ((openm! "compare" #(t#0) #() #(#2).to)).infer_type OrdCtx [★] [t#0, t#0, gt#"Ord" • t#0]
-
 end Core.Examples

@@ -92,10 +92,7 @@ def EqBoolCtx : GlobalEnv := [
 
   ] ++ BoolCtx
 
--- #eval EqBoolCtx
 #guard EqBoolCtx.wf_globals  == some ()
-
--- #eval lookup_octor EqBoolCtx (gt#"Eq")
 
 #guard ((d#"eqBool" • TrueCtor) • TrueCtor).eval_loop EqBoolCtx == TrueCtor
 #guard ((d#"eqBool" • TrueCtor) • FalseCtor).eval_loop EqBoolCtx == FalseCtor
@@ -103,27 +100,13 @@ def EqBoolCtx : GlobalEnv := [
 def iBool : Term := inst! "EqBool" #( gt#"Bool" ) #() (Vec.to #( refl! gt#"Bool"))
 #guard iBool.infer_type EqBoolCtx [] [] == some (gt#"Eq" • gt#"Bool")
 
--- #eval get_instance "EqBool" ((#𝓋[ iBool ])) EqBoolCtx
-
 def t1 : Term := ((openm! "eq" #( gt#"Bool" ) #() (Vec.to (#( iBool )))) • TrueCtor) • FalseCtor
 #guard t1.infer_type EqBoolCtx [] [] == some (gt#"Bool")
--- def t2 : Term := (g#"eq" •[ gt#"Bool" ]  • (g#"EqBool" •[  gt#"Bool" ] • refl! gt#"Bool") • g#"True") • g#"True"
 
 #guard t1.eval_loop EqBoolCtx == some (FalseCtor)
 
--- #eval do
---   let ctors <- Term.is_data .opn #(iBool)
---   return (ctors, EqBoolCtx[0]?)
---   -- get_instance "eq" ctors EqBoolCtx
-
-
-
 #guard t1.eval_loop EqBoolCtx == FalseCtor
 
-
--- def ctx' := List.drop 1 EqBoolCtx
--- #eval! (Λ[★] λ[(t#0 ~[★]~ gt#"Bool")] λ[t#0] λ[t#0]
---              (((d#"eqBool" • (.cast t#0 #2 #1)) • (.cast t#0 #2 #0)))).infer_type EqBoolCtx [] []
 
 def t2 : Term := ((openm! "eq" #( gt#"Bool") #() (Vec.to (#(iBool)))) • TrueCtor) • TrueCtor
 #guard t2.eval_loop EqBoolCtx == TrueCtor
@@ -136,32 +119,6 @@ def t3 : Term := ((openm! "eq" #( gt#"Bool") #() (Vec.to (#(iBool)))) • TrueCt
 
 
 #guard EqBoolCtx.check_open_exhaustive.isSome
-
-
-
--- def e1 := ((d#"eqBool" • TrueCtor) • FalseCtor)
--- #eval e1
-
--- def e2 := (e1.eval EqBoolCtx).getD (d#"fail")
--- #eval e2
-
--- def e3 := (e2.eval EqBoolCtx).getD (d#"fail")
--- #eval e3
-
--- def e4 := (e3.eval EqBoolCtx).getD (d#"fail")
--- #eval e4
-
--- def e5 := (e4.eval EqBoolCtx).getD (d#"fail")
--- #eval e5
-
--- def e6 := (e5.eval EqBoolCtx).getD (d#"fail")
--- #eval e6
-
-
-
-
-
-
 
 
 end Core.Examples

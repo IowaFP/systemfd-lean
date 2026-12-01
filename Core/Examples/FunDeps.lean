@@ -56,47 +56,5 @@ def FunDepsCtx : GlobalEnv := [
 #guard GlobalEnv.wf_globals FunDepsCtx == .some ()
 #guard FunDepsCtx.check_open_exhaustive == some ()
 
--- #eval! do
---   let i := inst! "EqualTT" #(t#1, t#1) #() #(refl! t#1).to
---   let t0 := openm! "fdFwd" #(t#1, t#1, t#0) #() #(i, #1).to
---   (Λ[★]Λ[★]λ[(gt#"Equal" • t#1) • t#0]λ[t#1] Term.cast t#0 t0 #0).infer_type FunDepsCtx [] []
-
--- #eval! do
---   match lookup "fdFwd" FunDepsCtx with
---   | some (.openm y ⟨_, Ks1, _, Ks2, n, Ts, R⟩) =>
---       if "fdFwd" == y then
---         let Δ := (Ks1.list ++ Ks2.list).reverse
---         let (ζ, ξ) <- pattern_binders FunDepsCtx Δ n Ts
---                                #(⟨"EqualTT", 2, #(t#2, t#1), 0, 1⟩, ⟨"EqualTT", 2, #(t#2, t#0), 0, 1⟩)
---         let t := (((((.defn "seq" •[t#1]) •[t#2]) •[t#0]) • (((.defn "sym" •[t#2]) •[t#1]) • #1)) • #0)
---         let R' <- t.infer_type FunDepsCtx (ζ ++ Δ) ξ
---         return (R, R')
-
---       else none
---       -- let T <- t.infer_type G Ks.to_list Γ
---       -- if T == R then return () else none
---   | _ => none
-
-
--- #eval! do
---   match lookup "fdBwk" FunDepsCtx with
---   | some (.openm y ⟨_, Ks1, _, Ks2, n, Ts, R⟩) =>
---       if "fdBwk" == y then
---         let Δ := (Ks1.list ++ Ks2.list).reverse
---         let (ζ, ξ) <- pattern_binders FunDepsCtx Δ n Ts
---                           #(⟨"EqualTT", 2, #(t#2, t#0), 0, 1⟩,
---                             ⟨"EqualTT", 2, #(t#1, t#0), 0, 1⟩)
---         let t := (((((.defn "seq" •[t#2]) •[t#0]) •[t#1]) • #1) • (((.defn "sym" •[t#1]) •[t#0]) • #0))
-
---         let R' <- t.infer_type FunDepsCtx (ζ ++ Δ) ξ
---         return (R, R')
-
---       else none
---       -- let T <- t.infer_type G Ks.to_list Γ
---       -- if T == R then return () else none
---   | _ => none
-
-
-
 
 end Core.Examples
