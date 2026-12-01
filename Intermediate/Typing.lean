@@ -783,8 +783,13 @@ theorem Query.opn_strengthen_class {Γ : Intermediate.GlobalEnv}
       split at lk <;> try simp at lk
       simp [Intermediate.Entry.ctor?] at h1
       simp [lk]; apply h1
-      subst lk; sorry
-      sorry
+      subst lk;
+      case _ i h _ _ _ _ =>
+        sorry
+      case _ i h =>
+        simp [List.findIdx?_eq_some_iff_getElem] at h; rcases h with ⟨hi, h1, h2⟩
+        simp [List.getElem?_eq_getElem hi] at lk; subst ent
+        sorry
     apply ih
 
 
