@@ -7,6 +7,8 @@ open LeanSubst
 
 namespace Core
 
+#check Fun.Vec
+
 theorem erasure_data_prop {vm : Vec Term m} {ctors : Vec Constructor m}:
   Term.IsData v vm ctors → Untyped.Term.IsData (vm.map Term.erase) (ctors.map Constructor.erase) := by
   intros h
@@ -15,11 +17,17 @@ theorem erasure_data_prop {vm : Vec Term m} {ctors : Vec Constructor m}:
   case _ m1 m2 n x ts cs c t ct t1 t2 t3 hd hs hc =>
     have hd' := erasure_data_prop hd
     have hs' : .spctor c (Term.erase <$> t3) = ⟦t⟧ := by rw[←hs]; simp
-    have hc' : ⟨c, n, Fun.Vec.to fun n => ⟦t3 n⟧⟩ = ⟦ct⟧ := by
+    have hc' : ⟨c, n, Fun.Vec.to fun i => ⟦t3 i⟧⟩ = ⟦ct⟧ := by
       rw[←hc]; 
       simp;
-      sorry
-    set_option pp.all false in
+      congr 2;
+      have lem1 : (Fun.Vec.to fun i => ⟦t3 i⟧) = Vec.map Term.erase (↑t3) := by
+        induction ↑t3 using Fun.Vec.induction <;> try simp
+        case nil => 
+          simp[Fun.Vec.nil]
+          sorry 
+        repeat sorry 
+      apply lem1
     exact .cons hd' hs' hc'
 
 theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern m) n} {i : Fin n} :
