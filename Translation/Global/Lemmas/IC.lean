@@ -93,6 +93,17 @@ theorem Kinding.weaken_global_list {G' G : GlobalEnv} (wf : ⊢ (G' ++ G)) : G&�
 | app j1 j2 => app (j1.weaken_global_list wf) (j2.weaken_global_list wf)
 | eq j1 j2 => eq (j1.weaken_global_list wf) (j2.weaken_global_list wf)
 
+theorem Ty.data?_global_weaken_list {G1 G : GlobalEnv} (wf : ⊢ (G1 ++ G))
+  : Ty.data? c G A -> Ty.data? c (G1 ++ G) A
+:= by
+  intro h
+  induction G1
+  simp; apply h
+  case _ hd tl ih =>
+    have wf' := wf
+    cases wf'; case _ wf' _ =>
+    replace ih := ih wf'
+    apply Ty.data?_global_weaken wf ih
 
 end Core
 
@@ -436,8 +447,9 @@ theorem findIdx?_some_iff_lookup_fd_name_some {mths : List (String × List (Fin 
   · intro h;
     split at h
     cases h
-    · replace ih := @ih i;
-
+    case _ h =>
+      simp at h;
+      have e : (x = hd.fst) = True := by grind
       sorry --
     · have e : (x = hd.fst) = False := by grind
       simp [List.findIdx?_cons, e]; replace ih := @ih i;
@@ -1865,9 +1877,10 @@ theorem mk_cls_scs_IC_wf_sound
 theorem mk_cls_fds_IC_wf_sound
   {Γ : Intermediate.GlobalEnv}
   {G2 G1 G' : Core.GlobalEnv} {k1 : Nat} {Ks : Vec Core.Kind k1}
-  {fdτs : List (String × List (Fin k1) × Fin k1 ×Core.SpineTy)}
+  {fdτs : List (String × List (Fin k1) × Fin k1 × Core.SpineTy)}
   (wfS : ⊢ Γ)
   (tr : ⟦Γ⟧ = .ok G')
+  (wfI : Intermediate.lookup cls_name Γ = none ∧ cls_name ≠ "loop")
   (wf : ⊢ (G1 ++ Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')) :
     ((fdτs.map (λ x => Core.Global.openm x.1 x.2.2.2)) = G2) ->
     (∀ (i : Nat), (hi : i < fdτs.length) -> fdτs[i].1 ≠ cls_name) ->
@@ -1875,7 +1888,7 @@ theorem mk_cls_fds_IC_wf_sound
     (∀ (i : Nat), (hi : i < fdτs.length) ->
      ∃ (mn : String) (dms : List (Fin k1)) (det : Fin k1) (τ : Core.SpineTy),
        fdτs[i] = (mn, dms, det, τ) ∧
-       Intermediate.SpineKinding Core.SpCtorVariant.openm mn (Intermediate.Global.classDecl ⟨cls_name, k1, Ks, [], [], []⟩ :: G) (λ _ => true) τ ) ->
+       Intermediate.SpineKinding Core.SpCtorVariant.openm mn (Intermediate.Global.classDecl ⟨cls_name, k1, Ks, [], [], []⟩ :: Γ) (λ _ => true) τ ) ->
     (Core.lookup cls_name G1 = none) ->
     (∀ (i : Nat), (hi: i < fdτs.length) -> Core.lookup fdτs[i].1 G1 = none) ->
     (∀ (i : Nat), (hi: i < fdτs.length) -> Core.lookup fdτs[i].1 G' = none) ->
@@ -1902,15 +1915,40 @@ theorem mk_cls_fds_IC_wf_sound
   subst e1 e2 e3 e4
   apply Core.ListGlobalWf.cons
   · apply Core.GlobalWf.openm;
-    · simp; apply Core.SpineKinding.valid
-      rfl
-      sorry
-      sorry
-      sorry
-      sorry
+    · simp;
+      have ihwf := Core.GlobalWf.drop_wf tl.length ih; simp at ihwf
+      replace ihwf := Core.GlobalWf.drop_wf G1.length ihwf; simp at ihwf
+      have lemtr : ⟦(Intermediate.Global.classDecl ⟨cls_name, k1, Ks, [], [], []⟩ :: Γ)⟧ = Except.ok (Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')
+        := by simp [translate_IC, Functor.map, Except.map_eq_ok_iff]; apply tr
+      have lemwf : ⊢ (Intermediate.Global.classDecl ⟨cls_name, k1, Ks, [], [], []⟩ :: Γ)
+        := by apply Intermediate.ListGlobalWf.cons;
+              · apply Intermediate.GlobalWf.classDecl;
+                apply wfI
+                repeat simp
+              · apply wfS
+
+
+      replace c3 := spine_kinding_IC_transfer (test := λ _ => true) (test' := λ _ => true) lemwf lemtr (by simp) c3
+      cases c3; case _ j1 j2 j3 j4 j5 =>
+      apply Core.SpineKinding.valid
+      apply j1
+      intro i; replace j2 := j2 i; replace j2 := j2.weaken_global_list wf; replace j2 := j2.weaken_global_list ih; apply j2
+      replace j3 := j3.weaken_global_list wf; replace j3 := j3.weaken_global_list ih; apply j3
+      simp
+      simp at j5; simp; intro i; replace j5 := j5 i;
+      replace j5 := Core.Ty.data?_global_weaken_list wf j5; replace j5 := Core.Ty.data?_global_weaken_list ih j5
+      apply j5
+
     · simp [Core.lookup_append_none]; apply And.intro
-      sorry
-      sorry
+      simp [<-findIdx?_none_iff_lookup_fd_name_none]; intro x dems det τ h
+      replace h := List.getElem_of_mem h
+      rcases h with ⟨i, hi, h⟩; replace c2 := c2 0 (i + 1) (by simp) (by grind) (by grind); simp [h] at c2; apply c2
+      apply And.intro
+      · replace c5 := c5 0 (by simp); simp at c5; apply c5
+      · replace c6 := c6 0 (by simp); simp at c6;
+        replace c1 := c1 0 (by simp); simp at c1
+        have e : (mn = cls_name) = False := by grind
+        simp [Core.lookup, e]; apply c6
   · apply ih
 
 
@@ -2023,7 +2061,7 @@ theorem translate_IC_wf_sound {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}
     generalize scGdef : (List.map (fun x => Core.Global.openm x.fst x.snd) sds) = scsG at *
 
     have fdsΓwf : ⊢ (fdsG ++ Core.Global.odata s (Core.Kind.mk_cls_kind Ks) :: Γ') := by
-      apply mk_cls_fds_IC_wf_sound (G1 := []) (G2 := fdsG) (G' := Γ') wftl h
+      apply mk_cls_fds_IC_wf_sound (G1 := []) (G2 := fdsG) (G' := Γ') wftl h c1
       simp; apply lem
       apply fdsGdef
       intro i hi; replace c3 := c3 i hi; apply c3.1

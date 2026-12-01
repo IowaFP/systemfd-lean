@@ -67,21 +67,20 @@ theorem mk_inst_mth_SI_shape {Γ' : Intermediate.GlobalEnv} :
 
 theorem mk_inst_fd_SI_shape {Γ : Intermediate.GlobalEnv} :
   mk_inst_fd_SI Γ C iname mn τ = .ok is ->
-  ∀ k, (hk : k < is.length) -> ∃ (pat : Core.Pattern 2) , is[k]? = some ⟨mn, 2, pat⟩ ∧ τ.2.2.2.2.2.2.1 = 2
+  ∀ k, (hk : k < is.length) -> is[k].1 = mn ∧ is[k].2.1 = 2 ∧ τ.2.2.2.2.2.2.1 = 2
 := by
   intro h
   unfold mk_inst_fd_SI at h <;> simp at h
-  split at h
+  split at h <;> try simp at h
   case _ h =>
     split at h <;> try simp [pure, Except.pure, bind, Except.bind_eq_ok_iff] at h;
     rcases h with ⟨s, h1, b, h2, a1, b1, h3⟩;
-  --   split at h3 <;> simp at h3
-  --   subst i;
-  --   case _ e =>
-  --     rcases e with ⟨⟨e1, ⟨e2, e3⟩⟩, e4⟩; subst e1; subst e2; subst e3; subst e4; simp
-  -- simp at h
+    rcases h3 with ⟨s', tys, h3, h4⟩
+    split at h4 <;> try simp at h4
+    simp; intro k hk; subst is; simp at hk;
     sorry
-  sorry
+
+
 
 
 theorem mk_superclass_om_shape {n na nb nc : Nat} {Ks : Vec Core.Kind n}
@@ -276,9 +275,7 @@ theorem mk_inst_fds_SI_indexing {Γ' : Intermediate.GlobalEnv} {fdτs : List (St
       exists 0; simp; simp [List.getElem_append_left hk];
       replace h1 := mk_inst_fd_SI_shape h3 k hk;
       rcases h1 with ⟨pat, h1⟩
-      simp [List.getElem?_eq_some_iff] at h1; rcases h1 with ⟨hk, h1⟩
-      rcases hk with ⟨_, hk⟩
-      simp [h1, hk]
+      grind
 
 theorem mk_inst_fd_SI_exhaustive {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :
   mk_inst_fd_SI
