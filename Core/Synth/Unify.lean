@@ -29,6 +29,12 @@ def Unifier (σ : Subst Ty) (t u : Ty) : Prop := t[σ] = u[σ]
 def Unify (t u : Ty) := ∃ σ, Unifier σ t u
 
 
+def Subst.less_general (σ σ' : Subst Ty) : Prop := ∃ (τ : Subst Ty), σ = σ' ∘ τ
+
+notation σ " ≲ " σ' => Subst.less_general σ σ'
+
+def Unifier.mgu (σ : Subst Ty) (t u : Ty): Prop := Unifier σ t u ∧ ∀ σ', Unifier σ' t u -> σ' ≲ σ
+
 -- What is wrong with this function?
 def unify1 (t u : Ty) : Option (Subst Ty) := match t, u with
 | .var x, t => if Core.Ty.fv t x then none else return ⟨λ y => if x == y then su t else su t#y⟩
@@ -749,8 +755,16 @@ theorem UnifierIdempotent_extension (wf : t.isNotAll):
 theorem unifyStep_subst_eqs_disjoint_domains {u u': UnifyState} (precon : u.nonEmptyEqns ∧ UnifyStateWf u)
   (hi : UnifierIdempotent u.subst) :
   unifyStep u precon = .ok u' ->
-  u'.equations = .cons (t#x, t) l ->
-  u'.subst.act x = su t#x := by sorry
+  u.equations = .cons (t#x, t) l ->
+  u.subst.act x = su t#x
+:= by
+  intro h1 h2
+  generalize zdef : (t#x, t) :: l = z at *
+  apply eqns_ind z <;> subst z
+  all_goals try simp
+  sorry
+  sorry
+
 
 
 theorem unifyStep_idempotency {u u': UnifyState} (precon : u.nonEmptyEqns ∧ UnifyStateWf u)
@@ -764,7 +778,7 @@ theorem unifyStep_idempotency {u u': UnifyState} (precon : u.nonEmptyEqns ∧ Un
   · simp [UnifyState.nonEmptyEqns]
   · intro l x t ih precon hi h; clear ih
     simp at h; split at h <;> try simp at h
-    case _ h1 => sorry
+    case _ h1 => simp at h1; subst h1; simp at hi; cases h; simp; apply hi
     case _ h1 =>
     split at h <;> try simp at h
     case _ h1 =>
@@ -774,7 +788,17 @@ theorem unifyStep_idempotency {u u': UnifyState} (precon : u.nonEmptyEqns ∧ Un
     simp [not_in_freeVars_iff_not_FV x h2] at h1
     apply UnifierIdempotent_extension h2 hi _ h1
     simp [UnifierIdempotent, UnifierOfSubst] at hi;
-    sorry
+    let σ' : Subst Ty := ⟨λ y => if x == y then .su t else .su t#y⟩
+    have lem := unifyStep_subst_eqs_disjoint_domains (l := l) (t := t) (x := x) (u := ⟨u, (t#x, t) :: l⟩) (u' := ⟨u ∘ σ', l.map (λ x => (x.1[σ'], x.2[σ']))⟩)
+    simp at lem
+    apply lem
+    apply precon.1
+    apply precon.2
+    apply hi
+    have e : (t = t#x) = False := by grind
+    simp [e]; simp [<-not_in_freeVars_iff_not_FV x h2] at h1
+    simp [h1, h2, pure, σ'];
+
   · intro l x t h1 ih precon hi h
     simp  at h; split at h <;> try simp at h
     case _ h1 =>
@@ -904,8 +928,19 @@ theorem unify_soundness {t u : Ty} {σ  : Subst Ty}
   apply h2
 
 theorem unify_completeness {t u : Ty} {σ  : Subst Ty} :
-  Unifier σ t u -> unify t u = some σ'
-  -> ∃ (τ : Subst Ty), σ = σ' ∘ τ := by sorry
+  Unifier σ t u -> unify t u = some σ' ->
+  σ ≲ σ' := by sorry
+
+theorem unify_mgu {t u : Ty} {σ  : Subst Ty} :
+  unify t u = some σ -> Unifier.mgu σ t u := by sorry
+
+theorem cannot_unify_if_unify_none :
+  unify t u = none -> ¬ Unify t u := by
+  contrapose; intro h; simp [Unify] at h
+  simp [Option.ne_none_iff_isSome, Option.isSome_iff_exists];
+  rcases h with ⟨σ, h⟩
+  have lem : ∀ σ', unify t u = some σ' -> ∃ (τ : Subst Ty), σ = σ' ∘ τ := by intro σ'; apply unify_completeness (σ' := σ') (σ := σ) (t := t) (u := u) h
+  sorry
 
 theorem unify_none_implies_cannot_unify {t u : Ty} {σ : Subst Ty} :
   unify t u = none -> ¬ Unify t u := by sorry
