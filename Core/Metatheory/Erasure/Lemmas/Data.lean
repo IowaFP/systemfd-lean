@@ -20,9 +20,16 @@ theorem Vec.erase_map_to {t3 : Fun.Vec Term m}: (Fun.Vec.to fun i => ⟦t3 i⟧)
           change Term.erase (nomatch x) = Fin.elim0 x
           exact Fin.elim0 x
       rfl
-    case cons hd tl => 
-        
-      repeat sorry 
+    case cons t hd tl => 
+      rw[←tl]
+      simp[Fun.Vec.to, Fun.Vec.induction]
+      apply And.intro <;> try simp
+      case _ =>
+        simp[Fun.Vec.uncons, Fun.Vec.head]
+        have h1 : Fun.Vec.cons t hd 0 = t := by
+          simp[Fun.Vec.cons, Fin.cases]
+        rw[h1]
+      case _ => congr 2
 
 theorem erasure_data_prop {vm : Vec Term m} {ctors : Vec Constructor m}:
   Term.IsData v vm ctors → Untyped.Term.IsData (vm.map Term.erase) (ctors.map Constructor.erase) := by
