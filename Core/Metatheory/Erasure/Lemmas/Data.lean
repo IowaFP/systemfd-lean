@@ -79,3 +79,7 @@ theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern
     intros h
     apply erasure_pattern_match_full h
 
+
+theorem erasure_data_subst {bs : Fun.Vec Term n} : 
+  t2 = (bs i)[Constructor.subst_type ctors ++ LeanSubst.Subst.id Ty][Constructor.subst ctors ++ LeanSubst.Subst.id Term]
+  → ⟦t2⟧ = ⟦bs i⟧[Untyped.Constructor.subst (Lilac.Vec.map Constructor.erase ctors) ++ LeanSubst.Subst.id Untyped.Term] := by sorry
