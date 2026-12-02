@@ -53,12 +53,6 @@ theorem erasure (wf : ⊢ G) :
 | .apptc_congr1 _ | .apptc_congr2 _ | .cast_congr _ => .refl
 | .allc_congr s => .refl 
 -- Maybe prove: type variable doesn't show up anywhere (easier?)
---
--- | data_match {ss : Fun.Vec Term m} {ps : Fun.Vec (Pattern m) n} :
---   Term.IsData .cls ss.to ctors ->
---   Pattern.Match ctors (ps i) ->
---   b' = (bs i)[Constructor.subst_type ctors ++ Subst.id Ty][Constructor.subst ctors ++ Subst.id Term] ->
---   Red G (.mtch m n ss ps bs) b'
 -- | openm_match {i : Nat} {ss : Fun.Vec Term m} :
 --   Term.IsData .opn ss.to ctors ->
 --   G[i]? = some (.inst x p b) ->

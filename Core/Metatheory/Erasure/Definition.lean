@@ -12,7 +12,7 @@ open List
 namespace Core
 
 /-- Erasure from a type in `Core` to `Untyped`.-/
-class Erasure (T U : Type) where
+class Erasure (T : Type u)(U : outParam (Type v)) where
   erase : T → U
 notation "⟦" t "⟧" => Erasure.erase t
 
@@ -20,7 +20,7 @@ notation "⟦" t "⟧" => Erasure.erase t
 def Pattern.erase (pm : Pattern m) : Untyped.Pattern m :=
   pm.map (fun ⟨s, _, _, i, j⟩ => (s, i, j))
 
-instance : Erasure (Pattern m) (Untyped.Pattern m)where
+instance : Erasure (Pattern m) (Untyped.Pattern m) where
   erase := Pattern.erase
 
 /--
@@ -62,6 +62,9 @@ def Global.erase : Global → Untyped.Global
 -- use a dummy variant
 | _ => .erased
 
+instance : Erasure Global Untyped.Global where
+  erase := Global.erase
+
 @[simp]
 def GlobalEnv.erase (G : GlobalEnv) := Global.erase <$> G
 
@@ -91,13 +94,3 @@ def Subst.erase (σ : Subst Term) : Subst Untyped.Term :=
 
 instance : Erasure (Subst Term) (Subst Untyped.Term) where
   erase := Subst.erase
-
--- TODO: make a typeclass
--- notation "⟦" e "⟧" => Term.erase e
--- notation "⟦" c "⟧" => Constructor.erase c
--- notation "⟦" g "⟧" => Global.erase g
--- notation "⟦" G "⟧" => GlobalEnv.erase G
--- notation "⟦" pm "⟧" => Pattern.erase pm
--- notation "⟦" pmn "⟧" => Pattern.erase <$> pmn
--- notation "⟦" τ "⟧" => Ren.erase τ
--- notation "⟦" σ "⟧" => Subst.erase σ

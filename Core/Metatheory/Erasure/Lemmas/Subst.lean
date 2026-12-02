@@ -13,10 +13,12 @@ open List
 namespace Core
 
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
-  ⟦pmn.smap σ⟧ = pmn.erase
+  ⟦pmn.smap σ⟧ = ⟦pmn⟧
 | 0, .nil => by rfl
-| n + 1, .cons _ _ => by 
-  simp; apply Pattern.erasure_subst
+| n + 1, .cons hd tl => by
+  simp
+  have ih := Pattern.erasure_subst σ n tl
+  repeat sorry
 
 theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
 | #x | d#x | .ctor0 _ => by rfl
@@ -77,38 +79,41 @@ theorem erasure_subst_ren_n {n : Nat} :
   -- Look at Core.Ty.FreeVars
   -- FV.var_not_in_one_more -> use this generalization
  
-theorem erasure_ren {t : Term} {r : Ren Term} :
-  ⟦Term.rmap r t⟧ = Untyped.Term.rmap { act := r.act } ⟦t⟧ := by
-    cases t <;> try simp[Term.erase] <;> try apply erasure_ren
-    case _ =>
-      funext n
-      apply erasure_ren
-    case _ a t => 
-      cases a <;> try simp <;> try apply erasure_ren
-    case _ a t1 t2 =>
-      cases a <;> try simp <;> try apply erasure_ren
-      case app => 
-        apply And.intro <;> try apply erasure_ren
-    case _ a _ t => 
-      cases a <;> try simp
-      case lamt => 
-         
-        cases t <;> try simp <;> cases r <;> try simp[Ren.cons]
-        case _ a act => 
-          -- TODO: requires showing that act 0 = 0, act (n + 1) = act n + 1
-          cases a <;> try simp
-          repeat sorry
-        repeat sorry
-    case _ =>
-      apply And.intro
-      case _ =>
-        funext
-        apply erasure_ren
-      case _ _ _ vm pmn vn =>
-        funext i
-        generalize hp : pmn i = p
-        generalize hv : vn i = v
-        repeat sorry
+theorem erasure_ren {r : Ren Term} : Term →
+  Term.erase (rmap r t) = rmap (Ren.erase r) t.erase
+  | .tbind .lamt K t' => by simp[erasure_ren t']
+  | .lam K t' => by simp[erasure_ren t']
+  | _ => sorry
+
+    -- case _ =>
+    --   funext n
+    --   apply erasure_ren
+    -- case _ a t => 
+    --   cases a <;> try simp <;> try apply erasure_ren
+    -- case _ a t1 t2 =>
+    --   cases a <;> try simp <;> try apply erasure_ren
+    --   case app => 
+    --     apply And.intro <;> try apply erasure_ren
+    -- case _ a _ t => 
+    --   cases a <;> try simp
+    --   case lamt => 
+    --      
+    --     cases t <;> try simp <;> cases r <;> try simp[Ren.cons]
+    --     case _ a act => 
+    --       -- TODO: requires showing that act 0 = 0, act (n + 1) = act n + 1
+    --       cases a <;> try simp
+    --       repeat sorry
+    --     repeat sorry
+    -- case _ =>
+    --   apply And.intro
+    --   case _ =>
+    --     funext
+    --     apply erasure_ren
+    --   case _ _ _ vm pmn vn =>
+    --     funext i
+    --     generalize hp : pmn i = p
+    --     generalize hv : vn i = v
+    --     repeat sorry
 
 theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
   ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by

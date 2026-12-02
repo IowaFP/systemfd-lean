@@ -60,29 +60,22 @@ theorem GlobalEnv.lookup_singleton_data_elim :
     case _ hxz => 
       apply GlobalEnv.lookup_data_vec_elim hxz h'
 
-theorem GlobalEnv.lookup_singleton_elim :
+theorem GlobalEnv.lookup_singleton_elim : {g : Global} →
   lookup x [g] = some (.defn y a t)
   → x = y
-  := by
+| .data n z K ctors => by apply GlobalEnv.lookup_singleton_data_elim
+| .defn .. => by
   intros h
-  cases g
-  case _ n z K ctors => apply GlobalEnv.lookup_singleton_data_elim h
-  -- TODO: how to remove the case where list is empty?
-  case _ => 
-    unfold lookup at h
-    split at h <;> try (first | simp at h | contradiction)
-  case _ => 
-    unfold lookup at h
-    split at h <;> try (first | simp at h | contradiction)
-  case _ => 
-    have _ := GlobalEnv.lookup_singleton_some_eq h
-    grind
-  case _ =>  
-    rw[GlobalEnv.lookup_inst_none] at h
-    contradiction
-  case _ => 
-    unfold lookup at h
-    split at h <;> try (first | simp at h | contradiction)
+  have _ := GlobalEnv.lookup_singleton_some_eq h
+  grind
+| .inst .. => by
+  intros h
+  rw[GlobalEnv.lookup_inst_none] at h
+  contradiction
+| .octor .. | .openm .. | .odata .. => by
+  intros h
+  unfold lookup at h
+  split at h <;> try (first | simp at h | contradiction)
 
 theorem GlobalEnv.lookup_nomatch :
   lookup x [.defn y a t] = none → x ≠ y := by 
@@ -90,61 +83,100 @@ theorem GlobalEnv.lookup_nomatch :
   subst hxy
   simp[lookup] at h
 
-theorem lookup_erasure_ty_none {g : Global}:
-  ⟦g⟧ = .erased
-  → lookup x [g] ≠ some (.defn y a t) := by 
+theorem lookup_erasure_ty_none : {g : Global} →
+  (⟦g⟧ : Untyped.Global) = .erased
+  → lookup x [g] ≠ some (.defn y a t)
+| .data _ _ _ ctors => by
   intros h
-  cases g <;> try simp[lookup] <;> try grind
-  case _ ctors =>
-    split <;> try simp
-    case _ =>
-      cases ctors <;> try simp
-      intros ha h1
-      have h2 := Vec.foldr_or_val_some.mp h1
-      cases h2 <;> try simp
-      case _ h2 => 
-        obtain ⟨i, h2⟩ := h2
-        have ⟨h3, h4⟩ := h2
-        grind
-      case _ h2 => grind
-  case _ =>  simp at h
+  simp[lookup]
+  split <;> try simp
+  case _ =>
+    cases ctors <;> try simp
+    intros ha h1
+    have h2 := Vec.foldr_or_val_some.mp h1
+    cases h2 <;> try simp
+    case _ h2 => 
+      obtain ⟨i, h2⟩ := h2
+      have ⟨h3, h4⟩ := h2
+      grind
+    case _ h2 => grind
+| .defn .. => by intros h; contradiction 
+| .inst .. | .odata .. | .octor .. | .openm  .. => by intros; simp[lookup]
 
-theorem lookup_erasure_singleton_some :
- lookup x [g] = some (.defn y a t)
+theorem lookup_erasure_singleton_some : {g : Global}
+ → lookup x [g] = some (.defn y a t)
   → Untyped.lookup x [⟦g⟧] = some (.defn y ⟦t⟧)
-  := by
-    intros h
-    simp
-    split
-    case h_1 => 
-      simp
-      let ⟨hx1y, hx12, ha12, ht12⟩ := GlobalEnv.lookup_singleton_some_eq h
-      apply And.intro
-      exact hx1y
-      apply And.intro
-      rw[←hx1y, hx12]
-      rw[ht12]
-    case h_2 =>
-      rw[GlobalEnv.lookup_inst_none] at h
-      contradiction
-    case h_3 g' hp1 hp2 =>
-      rw[GlobalEnv.lookup_singleton_elim h] at h
-      have he : ⟦g⟧ = .erased := by 
-        cases g <;> try simp <;> try grind
-      exfalso
-      apply lookup_erasure_ty_none he h
+| .defn .. => by
+  intros h
+  unfold Untyped.lookup
+  split <;> try contradiction
+  repeat sorry
+| _ => sorry
+    -- intros h
+    -- cases g
+    -- repeat sorry
+    -- intros h
+    -- unfold Untyped.lookup
+    -- split
+    -- case _ => contradiction
+    -- case _ _ _ _ _ heq => 
+    --   simp
+    --   rw[GlobalEnv.lookup_singleton_elim]
+    --   let ⟨hx1y, hx12, ha12, ht12⟩ := GlobalEnv.lookup_singleton_some_eq h
+    --   apply And.intro
+    --   exact hx1y
+    --   apply And.intro
+    --   rw[←hx1y, hx12]
+    --   rw[ht12]
+    -- case _ _ _ _ _ heq => 
+    --   rw[GlobalEnv.lookup_singleton_elim h]
+    --   have he : ⟦g⟧ = .erased := by 
+    --     sorry
+        -- cases g <;> try simp <;> try grind
+    -- case h_3 g' hp1 hp2 =>
+    --   rw[GlobalEnv.lookup_singleton_elim h] at h
+    --   have he : ⟦g⟧ = .erased := by 
+    --     cases g <;> try simp <;> try grind
+    --   exfalso
+    --   apply lookup_erasure_ty_none he h
+
+theorem Global.erasure_defn_str :
+  ⟦Global.defn y' a t'⟧ = .defn y t
+  → y' = y := by 
+    sorry
+
+
+theorem Global.erasure_defn_inj : {g : Global} →
+  ⟦g⟧ = .defn y t
+  → ∃ a t', g = .defn y a t'
+| .defn y' a t' => by
+  intros h
+  exists a, t'
+  simp
+  apply Global.erasure_defn_str h
+| _ => sorry
 
 theorem lookup_erasure_singleton_none :
  lookup x [g] = none
   → Untyped.lookup x [⟦g⟧] = none
   := by
     intros h
-    dsimp
-    split
-    simp[Untyped.lookup]
-    case h_1 => exact GlobalEnv.lookup_nomatch h
-    case h_2 => simp
-    case h_3 => simp
+    unfold Untyped.lookup
+    split <;> try simp
+    case h_2 _ y t _ heq => 
+      injection heq with head_eq tail_eq
+      split
+      case _ hxy =>
+        have hg := Global.erasure_defn_inj head_eq
+        obtain ⟨_, t', hg⟩ := hg
+        rw[hg, ←hxy] at h
+        simp[lookup] at h
+      rw[←tail_eq]
+      simp
+    case h_3 _ _ _ _ heq => 
+      injection heq with _ tail_eq
+      rw[←tail_eq]
+      simp
 
 theorem wf_weaken (wf : ⊢ (h :: ts)) : ⊢ ts := by 
   cases wf
@@ -190,7 +222,7 @@ theorem GlobalEnv.erasure_ty (wf : ⊢ G) :
   )
   rcases h2 with ⟨e1, e2⟩
   subst e1 e2
-  simp[Untyped.lookup_defn, Functor.map, Option.bind_eq_some_iff]
+  simp[Untyped.lookup_defn, Option.bind_eq_some_iff]
   exists .defn x ⟦t⟧
   apply And.intro
   apply lookup_erasure wf h1
