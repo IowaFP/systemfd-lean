@@ -11,9 +11,17 @@ open List
 
 namespace Core
 
+/-- Erasure from a type in `Core` to `Untyped`.-/
+class Erasure (T U : Type) where
+  erase : T → U
+notation "⟦" t "⟧" => Erasure.erase t
+
 @[simp]
 def Pattern.erase (pm : Pattern m) : Untyped.Pattern m :=
   pm.map (fun ⟨s, _, _, i, j⟩ => (s, i, j))
+
+instance : Erasure (Pattern m) (Untyped.Pattern m)where
+  erase := Pattern.erase
 
 /--
 Erases both types and coercions.
@@ -35,14 +43,16 @@ def Term.erase : Term → Untyped.Term
   | mtch m n vm pmn vn => 
     .mtch m n (erase <$> vm) (Pattern.erase <$> pmn) (erase <$> vn)
 
-
--- TODO: define erase on Subst Term
--- beta rule for subs
+instance : Erasure Term Untyped.Term where
+  erase := Term.erase
 
 @[simp]
 def Constructor.erase (c : Constructor) : Untyped.Constructor :=
   let ⟨s, _, _, _, _, n, vm⟩ := c
   ⟨s, n, vm.map Term.erase⟩
+
+instance : Erasure Constructor Untyped.Constructor where
+  erase := Constructor.erase
 
 @[simp]
 def Global.erase : Global → Untyped.Global
@@ -55,35 +65,39 @@ def Global.erase : Global → Untyped.Global
 @[simp]
 def GlobalEnv.erase (G : GlobalEnv) := Global.erase <$> G
 
--- TODO: do we need to know
--- what de Brujin indices
--- we use for the untyped version?
--- (So have a lookup for
--- those indicies corresponding
--- to types)?
+instance : Erasure GlobalEnv Untyped.GlobalEnv where
+  erase := GlobalEnv.erase
+
 @[simp]
 def Action.erase : Action Term → Action Untyped.Term
 | re n => re n
 | su t => su t.erase
 
-@[simp]
-def Ren.erase (τ : Ren Term) : Ren Untyped.Term :=
-  {act := τ.act}
+instance : Erasure (Action Term) (Action Untyped.Term) where
+  erase := Action.erase
+
+def Ren.erase (τ : Ren Term) : Ren Untyped.Term := ⟨τ.act⟩
+
+instance : Erasure (Ren Term) (Ren Untyped.Term) where
+  erase := Ren.erase
 
 @[simp]
 def Subst.erase (σ : Subst Term) : Subst Untyped.Term :=
-  {inner := λ n => Action.erase (σ.inner n)}
+  ⟨λ n =>
+    match σ.act n with
+    | re n => re n
+    | su t => su t.erase
+  ⟩
 
-notation "⟦" e "⟧" => Term.erase e
-notation "⟦" c "⟧" => Constructor.erase c
-notation "⟦" g "⟧" => Global.erase g
-notation "⟦" G "⟧" => GlobalEnv.erase G
--- notation "⟦" vm "⟧" => Vec.map vm Term.erase
--- notation "⟦" vm "⟧" => Fun.Vec.map vm Term.erase
-notation "⟦" pm "⟧" => Pattern.erase pm
-notation "⟦" pmn "⟧" => Pattern.erase <$> pmn
-notation "⟦" a "⟧" => Action.erase a
-notation "⟦" τ "⟧" => Ren.erase τ
-notation "⟦" σ "⟧" => Subst.erase σ
+instance : Erasure (Subst Term) (Subst Untyped.Term) where
+  erase := Subst.erase
 
-#check Fun.Vec
+-- TODO: make a typeclass
+-- notation "⟦" e "⟧" => Term.erase e
+-- notation "⟦" c "⟧" => Constructor.erase c
+-- notation "⟦" g "⟧" => Global.erase g
+-- notation "⟦" G "⟧" => GlobalEnv.erase G
+-- notation "⟦" pm "⟧" => Pattern.erase pm
+-- notation "⟦" pmn "⟧" => Pattern.erase <$> pmn
+-- notation "⟦" τ "⟧" => Ren.erase τ
+-- notation "⟦" σ "⟧" => Subst.erase σ
