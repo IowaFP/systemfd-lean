@@ -82,8 +82,7 @@ theorem erasure (wf : ⊢ G) :
       .exact .refl
     case _ st =>
       rw[←hss', ←hss] at st
-      sorry
-      -- exact .step (@Untyped.Red.match_congr ⟦G⟧ m ⟦ss'⟧ n ⟦ps⟧ ⟦bs⟧ ⟦ss⟧ i st (erasure_match_cong a))
+      exact .step (Untyped.Red.match_congr (G := ⟦G⟧) i st (erasure_match_cong a))
 | .data_match hd hp hm => by
   simp
   have hd' := erasure_data_prop hd
