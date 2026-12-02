@@ -16,6 +16,12 @@ class Erasure (T : Type u)(U : outParam (Type v)) where
   erase : T → U
 notation "⟦" t "⟧" => Erasure.erase t
 
+instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Vec T n) (Vec U n) where
+  erase v := v.map Erasure.erase
+
+instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Fun.Vec T n) (Fun.Vec U n) where
+  erase v := fun n => Erasure.erase (v n)
+
 @[simp]
 def Pattern.erase (pm : Pattern m) : Untyped.Pattern m :=
   pm.map (fun ⟨s, _, _, i, j⟩ => (s, i, j))
