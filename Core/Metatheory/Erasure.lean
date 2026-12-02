@@ -82,12 +82,12 @@ theorem erasure (wf : ⊢ G) :
       .exact .refl
     case _ st =>
       rw[←hss', ←hss] at st
-      exact .step (Untyped.Red.match_congr (G := ⟦G⟧) i st (erasure_match_cong a))
+      exact .step (Untyped.Red.match_congr i st (erasure_match_cong a))
 | .data_match hd hp hm => by
   simp
   have hd' := erasure_data_prop hd
   have hp' := erasure_pattern_match hp
-  -- exact .step (.data_match sorry sorry sorry)
+  exact .step (.data_match hd' hp' sorry)
   repeat sorry
 | _ => sorry
 

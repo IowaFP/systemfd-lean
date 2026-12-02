@@ -30,16 +30,17 @@ theorem Vec.erase_map_to {t3 : Fun.Vec Term m} :
       rw[h1]
     case _ => congr 2
 
-theorem erasure_data_prop {vm : Vec Term m} {ctors : Vec Constructor m}:
-  Term.IsData v vm ctors → Untyped.Term.IsData (vm.map Term.erase) (ctors.map Constructor.erase) := by
+theorem erasure_data_prop {vm : Fun.Vec Term m} {ctors : Vec Constructor m}:
+  Term.IsData v vm ctors 
+  → Untyped.Term.IsData (Fun.Vec.to (fun i => ⟦vm i⟧)) (ctors.map Constructor.erase) := by
   intros h
   cases h
   case _ => exact .nil 
-  case _ m1 m2 n x ts cs c t ct t1 t2 t3 hd hs hc =>
-    have hd' := erasure_data_prop hd
-    have hs' : .spctor c (Term.erase <$> t3) = ⟦t⟧ := by rw[←hs]; simp
-    have hc' : ⟨c, n, Fun.Vec.to fun i => ⟦t3 i⟧⟩ = ⟦ct⟧ := by
-      rw[←hc]
+  case _ m1 m2 n1 n2 x c ct t1 t2 t3 ts hd htl =>
+    have hd' := erasure_data_prop htl
+    have hs' : .spctor c (Term.erase <$> t3) = ⟦vm.head⟧ := by rw[←hd]; simp
+    have hc' : ⟨c, n1, Fun.Vec.to fun i => ⟦t3 i⟧⟩ = ⟦ct⟧ := by
+      rw[←ts]
       simp
       rw[Vec.erase_map_to]
     exact .cons hd' hs' hc'
@@ -48,7 +49,8 @@ theorem Pattern.match_inj :
   Pattern.Match (c::cs) (p::ps)
   → Pattern.Match cs ps ∧ c.fst = p.fst
     := by 
-    sorry
+    intros h
+    cases cs <;> cases ps <;> apply And.intro <;> cases h <;> try grind
 
 theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} :
   Pattern.Match ctors pm
@@ -63,14 +65,13 @@ theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} 
       case _ ph ptl =>
         rw[hp] at h
         let ⟨htl, hcp⟩ := Pattern.match_inj h
+        generalize hp' : ⟦ph :: ptl⟧ = pm'
+        simp[Pattern.erase] at hp'
+        cases hp'
+        cases hd
         let htl' := erasure_pattern_match_full htl
-        have hfst : hd.fst = ph.fst := by trivial
-        let hd' := ⟦hd⟧
-        rcases ⟦hd⟧ with ⟨q, n, ts⟩
-        rcases phe : ph with ⟨q', i, j⟩
-        --exact .cons htl' rfl (by 
-        --  sorry)
-        repeat sorry
+        rw[←hcp] 
+        exact .cons htl' rfl rfl
 
 theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern m) n} {i : Fin n} :
   Pattern.Match ctors (ps i)
