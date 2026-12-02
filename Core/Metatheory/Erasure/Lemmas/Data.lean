@@ -44,20 +44,38 @@ theorem erasure_data_prop {vm : Vec Term m} {ctors : Vec Constructor m}:
       rw[Vec.erase_map_to]
     exact .cons hd' hs' hc'
 
-theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern m) n} {i : Fin n} :
-  Pattern.Match ctors (ps i)
-  → Untyped.Pattern.Match (ctors.map Constructor.erase) ⟦ps i⟧ := by 
+theorem Pattern.match_inj :
+  Pattern.Match (c::cs) (p::ps)
+  → Pattern.Match cs ps ∧ c.fst = p.fst
+    := by 
+    sorry
+
+theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} :
+  Pattern.Match ctors pm
+  → Untyped.Pattern.Match (ctors.map Constructor.erase) ⟦pm⟧ := by 
     intros h
     cases ctors
-    cases ps i <;> try simp
+    cases pm <;> try simp
     case _ => 
       exact .nil
     case _ n hd tl => 
       unfold Vec.map
-      cases hp : ps i
-      case _ hd' tl' =>
+      cases hp : pm
+      case _ ph ptl =>
         rw[hp] at h
-        -- exact .cons sorry sorry sorry
+        let ⟨htl, hcp⟩ := Pattern.match_inj h
+        let htl' := erasure_pattern_match_full htl
+        let hd' := ⟦hd⟧
+        let ph' := ph
+        rcases hde : ⟦hd⟧ with ⟨q, n, ts⟩
+        rcases phe : ph with ⟨q', i, j⟩
+        -- have hdeq : q = q' := by grind
+        -- exact .cons htl' hde sorry
         repeat sorry
 
- -- theorem erasure_match_result 
+theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern m) n} {i : Fin n} :
+  Pattern.Match ctors (ps i)
+  → Untyped.Pattern.Match (ctors.map Constructor.erase) ⟦ps i⟧ := by 
+    intros h
+    apply erasure_pattern_match_full h
+
