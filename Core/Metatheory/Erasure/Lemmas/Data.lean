@@ -56,8 +56,7 @@ theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} 
     intros h
     cases ctors
     cases pm <;> try simp
-    case _ => 
-      exact .nil
+    case _ => exact .nil
     case _ n hd tl => 
       unfold Vec.map
       cases hp : pm
@@ -65,12 +64,12 @@ theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} 
         rw[hp] at h
         let ⟨htl, hcp⟩ := Pattern.match_inj h
         let htl' := erasure_pattern_match_full htl
+        have hfst : hd.fst = ph.fst := by trivial
         let hd' := ⟦hd⟧
-        let ph' := ph
-        rcases hde : ⟦hd⟧ with ⟨q, n, ts⟩
+        rcases ⟦hd⟧ with ⟨q, n, ts⟩
         rcases phe : ph with ⟨q', i, j⟩
-        -- have hdeq : q = q' := by grind
-        -- exact .cons htl' hde sorry
+        --exact .cons htl' rfl (by 
+        --  sorry)
         repeat sorry
 
 theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern m) n} {i : Fin n} :
