@@ -12,6 +12,7 @@ open List
 
 namespace Core
 
+
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
   ⟦pmn.smap σ⟧ = ⟦pmn⟧
 | 0, .nil => by rfl
@@ -45,31 +46,6 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
 theorem erasure_subst_ty_su (b : Term) (t : Ty):
   ⟦b[su t::+0σ]⟧ = ⟦b⟧ := by apply erasure_subst_ty
 
-theorem erasure_subst_cons {a : Action Term} {σ : Subst Term} :
-  ⟦a :: σ⟧  = ⟦a⟧ :: ⟦σ⟧ := by 
-  simp[Subst.cons]
-  funext x
-  cases x
-  trivial
-  case _ x => 
-    split
-    case _ a n heq =>
-      rw[show re n = ⟦re n⟧ by simp]
-      rw[←heq] 
-      simp; trivial
-    case _ a t heq => 
-      -- TODO: determine why ⟦su t⟧
-      -- is ambiguous
-      rw[show su ⟦t⟧ = Action.erase (su t) by simp]
-      rw[←heq]
-      simp; trivial
-
--- TODO: determine why this isn't 
--- automatically used.
-@[simp]
-theorem erasure_subst_ren_n {n : Nat} :
-  Action.erase (re n) = re n := by trivial
-
   -- TODO: show that 0 is free in b 
   -- (substitution has no var)
   -- See Apoorv lemma + erasure on substitution.
@@ -77,42 +53,17 @@ theorem erasure_subst_ren_n {n : Nat} :
   -- Something similar to prove strengthening.
   -- Look at Core.Ty.FreeVars
   -- FV.var_not_in_one_more -> use this generalization
- 
-theorem erasure_ren {r : Ren Term} : Term →
-  Term.erase (rmap r t) = rmap (Ren.erase r) t.erase
-  | .tbind .lamt K t' => by simp[erasure_ren t']
-  | .lam K t' => by simp[erasure_ren t']
+@[simp]
+theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
+  (t.rmap r).erase = t.erase.rmap (Ren.erase r)
+| #x => by rfl
+| d#x => by rfl
+| .ctor0 .. => by rfl
+| .lam _ t => by 
+  simp
+  cases t with
   | _ => sorry
-
-    -- case _ =>
-    --   funext n
-    --   apply erasure_ren
-    -- case _ a t => 
-    --   cases a <;> try simp <;> try apply erasure_ren
-    -- case _ a t1 t2 =>
-    --   cases a <;> try simp <;> try apply erasure_ren
-    --   case app => 
-    --     apply And.intro <;> try apply erasure_ren
-    -- case _ a _ t => 
-    --   cases a <;> try simp
-    --   case lamt => 
-    --      
-    --     cases t <;> try simp <;> cases r <;> try simp[Ren.cons]
-    --     case _ a act => 
-    --       -- TODO: requires showing that act 0 = 0, act (n + 1) = act n + 1
-    --       cases a <;> try simp
-    --       repeat sorry
-    --     repeat sorry
-    -- case _ =>
-    --   apply And.intro
-    --   case _ =>
-    --     funext
-    --     apply erasure_ren
-    --   case _ _ _ vm pmn vn =>
-    --     funext i
-    --     generalize hp : pmn i = p
-    --     generalize hv : vn i = v
-    --     repeat sorry
+| _ => sorry
 
 theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
   ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by
@@ -121,13 +72,6 @@ theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
   cases σ.act x
   case _ t => simp[Ren.erase]
   case _ t => simp[LeanSubst.rmap]
-
--- theorem erasure_sub_tm_lam (σ : Subst Term) :
---   ⟦(λ[a]t)[σ]⟧ = ⟦λ[a]t⟧[⟦σ⟧] := by
---   simp [LeanSubst.smap]
---   cases t
---   case _ => sorry
---   repeat sorry
 
 theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
     ⟦t⟧[⟦re 0 :: σ ∘ Ren.succ Term⟧] =
@@ -154,8 +98,7 @@ theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
 
 theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
-  simp[LeanSubst.smap]
-  repeat sorry
+  simp[LeanSubst.smap, Untyped.Term.from_action]
 
 -- set_option pp.notation false
 theorem erasure_sub_tm (σ : Subst Term) (b : Term) :

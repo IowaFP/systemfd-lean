@@ -133,16 +133,3 @@ theorem Action.erasure_su_simp : Erasure.erase (su t : Action Term) = su t.erase
 theorem Ren.erasure_simp : Erasure.erase r = Ren.erase r := rfl
 @[simp] 
 theorem Subst.erasure_simp : Erasure.erase s = Subst.erase s := rfl
-
-@[simp]
-theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
-  (t.rmap r).erase = t.erase.rmap (Ren.erase r)
-| #x => by rfl
-| d#x => by rfl
-| _ => sorry
-
-@[simp]
-theorem Term.erasure_smap {σ : Subst Term} : {t : Term} →
-  (t.smap σ).erase = t.erase.smap (Subst.erase σ)
-| _ => sorry
-
