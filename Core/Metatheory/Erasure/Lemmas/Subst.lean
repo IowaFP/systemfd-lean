@@ -80,8 +80,10 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
     cases v with
     | prj => 
       simp[rmap]
+      -- TODO: need to show 0 is free!
       sorry
     | appt  => 
+      -- TODO: need to show 0 is free!
       simp
       sorry
   | _ => sorry
@@ -92,15 +94,29 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   sorry
 | .cast _ _ t => Term.erasure_rmap (t := t)
 | .mtch  m n vm pmn vn => by
-  sorry
+  simp
+  funext
+  apply And.intro
+  funext
+  apply Term.erasure_rmap
+  funext k
+  generalize he : (pmn k).bind = e
+  -- TODO: probably need helper lemma here
+  by_cases h0e : 0 < e
+  · simp[Ren.range_lt_cons (h := h0e)]
 
-theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
-  ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by
-  simp[Subst.compose_ren_right]
-  funext x
-  cases σ.act x
-  case _ t => simp[Ren.erase]
-  case _ t => simp[LeanSubst.rmap]
+    sorry
+  · simp at h0e
+    simp[h0e]
+    apply Term.erasure_rmap
+
+-- theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
+--   ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by
+--   simp[Subst.compose_ren_right]
+--   funext x
+--   cases σ.act x
+--   case _ t => simp[Ren.erase]
+--   case _ t => simp[LeanSubst.rmap]
 
 -- TODO: need a way to keep track when a new variable
 -- is *used* for terms vs types!
