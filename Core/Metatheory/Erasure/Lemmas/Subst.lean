@@ -57,18 +57,42 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   (t.rmap r).erase = t.erase.rmap (Ren.erase r)
 | #x => by rfl
 | d#x => by rfl
+| .spctor .. => by
+    simp
+    funext n
+    apply Term.erasure_rmap
 | .ctor0 .. => by rfl
 | .ctor1 (.prj _) t => Term.erasure_rmap (t := t)
 | .ctor1 (.appt  _) t => by
   simp
   apply Term.erasure_rmap (t := t)
+| .ctor2 .app t1 t2 => by
+  simp
+  apply And.intro
+  repeat apply Term.erasure_rmap
+| .ctor2 .apptc _ _ => by simp
 | .lam _ t => by 
   cases t with
-  | var x =>
-    simp
-    sorry
+  | var x => rfl
+  | defn x => rfl
+  | ctor0 => rfl
+  | ctor1 v _ =>
+    cases v with
+    | prj => 
+      simp[rmap]
+      sorry
+    | appt  => 
+      simp
+      sorry
   | _ => sorry
-| _ => sorry
+| .tbind .allc _ _ => by simp
+| .tbind .lamt _ t => by
+  -- TODO: need to show 0 is free!
+  simp
+  sorry
+| .cast _ _ t => Term.erasure_rmap (t := t)
+| .mtch  m n vm pmn vn => by
+  sorry
 
 theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
   ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by
