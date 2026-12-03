@@ -12,7 +12,6 @@ open List
 
 namespace Core
 
-
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
   ⟦pmn.smap σ⟧ = ⟦pmn⟧
 | 0, .nil => by rfl
@@ -59,9 +58,15 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
 | #x => by rfl
 | d#x => by rfl
 | .ctor0 .. => by rfl
-| .lam _ t => by 
+| .ctor1 (.prj _) t => Term.erasure_rmap (t := t)
+| .ctor1 (.appt  _) t => by
   simp
+  apply Term.erasure_rmap (t := t)
+| .lam _ t => by 
   cases t with
+  | var x =>
+    simp
+    sorry
   | _ => sorry
 | _ => sorry
 
@@ -79,12 +84,11 @@ theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
     generalize hs : re 0 :: σ ∘ Ren.succ Term = s
     cases t <;> try simp[LeanSubst.smap] <;> try trivial
     case _ a =>
-      cases s.inner a <;> try simp
+      split
       case _ => 
         
         sorry
-      case _ => 
-        sorry
+      case _ => sorry
     repeat sorry
     -- Untyped.Term.smap
     --   (re 0 ::

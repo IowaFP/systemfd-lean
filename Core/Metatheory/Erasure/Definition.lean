@@ -74,7 +74,6 @@ instance : Erasure Term Untyped.Term where
 @[simp] 
 theorem Term.erasure_defn {t : Term} : Erasure.erase t = t.erase := by rfl
 
-
 @[simp]
 def Constructor.erase (c : Constructor) : Untyped.Constructor :=
   let ⟨s, _, _, _, _, n, vm⟩ := c
