@@ -118,17 +118,9 @@ theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
   ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by
   simp[Subst.compose_ren_right]
   funext x
-  simp[Subst.act, SubstAction.act]
-  generalize zdef : σ.inner x = z
-  cases z <;> try simp
-  case _ t => 
-    cases t
-    case tbind =>
-      simp
-      sorry
-    repeat sorry
-  -- case _ t => apply erasure_ren
-  repeat sorry
+  cases σ.act x
+  case _ t => simp[Ren.erase]
+  case _ t => simp[LeanSubst.rmap]
 
 -- theorem erasure_sub_tm_lam (σ : Subst Term) :
 --   ⟦(λ[a]t)[σ]⟧ = ⟦λ[a]t⟧[⟦σ⟧] := by
@@ -164,8 +156,6 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
   simp[LeanSubst.smap]
   repeat sorry
-
-#check @ re Untyped.Term
 
 -- set_option pp.notation false
 theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
