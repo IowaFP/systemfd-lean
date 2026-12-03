@@ -108,15 +108,11 @@ theorem lookup_erasure_singleton_some :
   → Untyped.lookup x [⟦g⟧] = some (.defn y ⟦t⟧) := by
     intros h
     cases g
-    unfold Untyped.lookup
-    split <;> try simp
-    case _ => contradiction
-    case _ =>
-      sorry
-    case _ _ _ _ heq =>
-      rw[GlobalEnv.lookup_singleton_elim h] at h
-      simp[lookup] at h
-      sorry
+    case defn s t' =>
+      let ⟨hx1y, hx12, ha12, ht12⟩ := GlobalEnv.lookup_singleton_some_eq h
+      rw[←hx12, ←hx1y, ht12]
+      simp
+    repeat sorry
     -- case _ => contradiction
     -- case _ _ _ _ _ heq => 
     --   simp

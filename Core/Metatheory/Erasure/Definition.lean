@@ -63,6 +63,9 @@ def Term.erase : Term → Untyped.Term
 instance : Erasure Term Untyped.Term where
   erase := Term.erase
 
+@[simp] 
+theorem Term.erasure_defn {t : Term} : Erasure.erase t = t.erase := by rfl
+
 @[simp]
 def Constructor.erase (c : Constructor) : Untyped.Constructor :=
   let ⟨s, _, _, _, _, n, vm⟩ := c
@@ -82,8 +85,10 @@ def Global.erase : Global → Untyped.Global
 instance : Erasure Global Untyped.Global where
   erase := Global.erase
 
-@[simp] theorem Global.erasure_defn : Erasure.erase (Global.defn s a t) = .defn s t.erase := rfl
-@[simp] theorem Global.erasure_inst : Erasure.erase (Global.inst s pm t) = .inst s pm.erase t.erase := rfl
+@[simp] 
+theorem Global.erasure_defn : Erasure.erase (Global.defn s a t) = .defn s t.erase := rfl
+@[simp] 
+theorem Global.erasure_inst : Erasure.erase (Global.inst s pm t) = .inst s pm.erase t.erase := rfl
 
 @[simp]
 def Action.erase : Action Term → Action Untyped.Term
