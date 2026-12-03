@@ -16,8 +16,19 @@ class Erasure (T : Type u)(U : outParam (Type v)) where
   erase : T → U
 notation "⟦" t "⟧" => Erasure.erase t
 
+instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (List T) (List U) where
+  erase v := v.map Erasure.erase
+
 instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Vec T n) (Vec U n) where
   erase v := v.map Erasure.erase
+
+@[simp]
+theorem erasure_lst_cons [Erasure T U] {G : List T}:
+  ⟦G ++ G'⟧ = ⟦G⟧ ++ ⟦G'⟧ := by apply List.map_append
+
+@[simp]
+theorem erasure_lst_single [Erasure T U] {g : T} :
+  ⟦[g]⟧ = [⟦g⟧] := by apply List.map_singleton
 
 instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Fun.Vec T n) (Fun.Vec U n) where
   erase v := fun n => Erasure.erase (v n)
@@ -71,11 +82,8 @@ def Global.erase : Global → Untyped.Global
 instance : Erasure Global Untyped.Global where
   erase := Global.erase
 
-@[simp]
-def GlobalEnv.erase (G : GlobalEnv) := Global.erase <$> G
-
-instance : Erasure GlobalEnv Untyped.GlobalEnv where
-  erase := GlobalEnv.erase
+@[simp] theorem Global.erasure_defn : Erasure.erase (Global.defn s a t) = .defn s t.erase := rfl
+@[simp] theorem Global.erasure_inst : Erasure.erase (Global.inst s pm t) = .inst s pm.erase t.erase := rfl
 
 @[simp]
 def Action.erase : Action Term → Action Untyped.Term
