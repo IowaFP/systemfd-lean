@@ -23,8 +23,12 @@ instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Vec T n) (Vec U n) w
   erase v := v.map Erasure.erase
 
 @[simp]
-theorem erasure_lst_cons [Erasure T U] {G : List T}:
+theorem erasure_lst_app [Erasure T U] {G : List T}:
   ⟦G ++ G'⟧ = ⟦G⟧ ++ ⟦G'⟧ := by apply List.map_append
+
+@[simp]
+theorem erasure_lst_cons [Erasure T U] {G : List T} :
+  ⟦g :: G⟧ = ⟦g⟧ :: ⟦G⟧ := by apply List.map_cons
 
 @[simp]
 theorem erasure_lst_single [Erasure T U] {g : T} :
@@ -39,6 +43,10 @@ def Pattern.erase (pm : Pattern m) : Untyped.Pattern m :=
 
 instance : Erasure (Pattern m) (Untyped.Pattern m) where
   erase := Pattern.erase
+
+
+@[simp] 
+theorem Pattern.erasure_pm {pm : Pattern pm }: Erasure.erase pm = pm.erase := rfl
 
 /--
 Erases both types and coercions.
@@ -113,3 +121,15 @@ def Subst.erase (σ : Subst Term) : Subst Untyped.Term :=
 
 instance : Erasure (Subst Term) (Subst Untyped.Term) where
   erase := Subst.erase
+
+@[simp] 
+theorem Action.erasure_simp : Erasure.erase a = Action.erase a := rfl
+@[simp] 
+theorem Action.erasure_ren_simp : Erasure.erase (re n : Action Term) = re n := rfl
+@[simp] 
+theorem Action.erasure_su_simp : Erasure.erase (su t : Action Term) = su t.erase := rfl
+@[simp] 
+theorem Ren.erasure_simp : Erasure.erase r = Ren.erase r := rfl
+@[simp] 
+theorem Subst.erasure_simp : Erasure.erase s = Subst.erase s := rfl
+

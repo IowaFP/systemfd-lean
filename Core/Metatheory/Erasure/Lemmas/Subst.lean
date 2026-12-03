@@ -15,10 +15,9 @@ namespace Core
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
   ⟦pmn.smap σ⟧ = ⟦pmn⟧
 | 0, .nil => by rfl
-| n + 1, .cons hd tl => by
+| n + 1, .cons _ _ => by
   simp
-  have ih := Pattern.erasure_subst σ n tl
-  repeat sorry
+  apply Pattern.erasure_subst
 
 theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
 | #x | d#x | .ctor0 _ => by rfl
@@ -218,60 +217,57 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
       funext k
       sorry
 
-theorem erasure_su_cons (t : Term) :
-  ⟦su t :: Subst.id Term⟧ = su ⟦t⟧ :: Subst.id Untyped.Term := by
-    cases t <;> try simp[Subst.cons] <;> funext n
-    case var x =>
-      -- TODO: turn into a tactic!
-      split
-      case _ => grind
-      case _ t heq => 
-        cases t <;> (try simp) <;> repeat grind
-    case defn x =>
-      split
-      case _ => grind
-      case _ t heq =>
-        cases t <;> (try simp) <;> repeat grind
-    case spctor =>
-      repeat split <;> try simp <;> try repeat grind
-      case _ heq =>
-        split at heq <;> try simp
-        case _ => 
-          injection heq with heq
-          rw[←heq]
-          simp
-        case _ => contradiction
-    case ctor0 a =>
-      split; split
-      contradiction
+theorem erasure_su_cons : {t : Term} →
+  ⟦su t :: Subst.id Term⟧ = su ⟦t⟧ :: Subst.id Untyped.Term
+| #x => by
+  simp[Subst.cons]
+  funext n
+  split
+  case _ => grind
+  case _ t heq => 
+    cases t <;> repeat grind
+    case var _ => 
+      rw[Term.erase]
       grind
-      split
-      case _ _ _ heq =>
-        simp at heq
-        cases a
-        rw[←heq]
-        simp
-      contradiction
-    case ctor1 a t =>
-      repeat split <;> try simp <;> try repeat grind
-    case ctor2 a t =>
-      repeat split <;> try simp <;> try repeat grind
-    case tbind =>
-      repeat split <;> try simp <;> try repeat grind
-    case lam =>
-      repeat split <;> try simp
-      contradiction
-      grind
-      split
-      case _ heq =>
-        split at heq
-        injection heq with ht
-        rw[←ht]
-        simp
-        contradiction
-      contradiction
-    case cast => cases n <;> try simp
-    case mtch => cases n <;> try simp
+| d#x => by
+  simp[Subst.cons]
+  funext n
+  split
+  case _ => grind
+  case _ t heq =>
+    cases t <;> repeat grind
+    rw[Term.erase]
+    grind
+| .spctor .. => by
+  try simp[Subst.cons]
+  funext n
+  repeat split <;> repeat grind
+  case _ _ _ _ _ _ heq =>
+    injection heq with a_eq
+    simp[←a_eq]
+| .ctor0 a => by
+  simp[Subst.cons]
+  funext n
+  split; split <;> grind
+  case _ _ t heq =>
+    rw[←Action.erasure_su_simp, ←heq]
+    split <;> simp
+| .lam b .. => by 
+  simp[Subst.cons]
+  funext n
+  repeat split <;> repeat grind
+  case _ _ _ _ heq  => 
+    split at heq
+    simp[←Action.erasure_su_simp, ←heq]
+    contradiction
+| .ctor1 .. | .ctor2 .. | .tbind .. => by 
+  try simp[Subst.cons]
+  funext n
+  repeat split <;> grind
+| .cast .. | .mtch .. => by
+  try simp[Subst.cons]
+  funext n
+  cases n <;> try simp
 
 theorem erasure_sub_tm_su (b : Term) :
   ⟦b[su t :: Subst.id Term]⟧
