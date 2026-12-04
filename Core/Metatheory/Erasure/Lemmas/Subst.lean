@@ -45,20 +45,21 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
 theorem erasure_subst_ty_su (b : Term) (t : Ty):
   ⟦b[su t::+0σ]⟧ = ⟦b⟧ := by apply erasure_subst_ty
 
+-- theorem erasure_prj_fvs :
+--     sorry
 
 theorem erasure_rmap_lam {r : Ren Term} : {t : Term} →
-  ((λ[a]t).rmap r).erase = (λ[a]t).erase.rmap (Ren.erase r)
+  ⟦t⟨0 :: r ∘ +1r⟩⟧ = ⟦t⟧⟨0 :: Ren.erase r ∘ +1r⟩
 | #x => rfl
 | d#x => rfl
 | .ctor0 .. => rfl
-| .ctor1 v _ => by
-  cases v with
-  | prj => 
-    simp[Term.rmap]
+| .ctor1 v t =>
+  match v with
+  | .prj _ => erasure_rmap_lam (t := t)
+  | appt  => by 
     sorry
-  | appt  => 
-    simp[Term.rmap]
-    sorry
+| λ[a'] t => by 
+  sorry
 | _ => sorry
 
 --  .lam _ t => by 
@@ -87,7 +88,7 @@ theorem erasure_rmap_lam {r : Ren Term} : {t : Term} →
   -- FV.var_not_in_one_more -> use this generalization
 @[simp]
 theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
-  (t.rmap r).erase = t.erase.rmap (Ren.erase r)
+  ⟦t⟨r⟩⟧ = t.erase.rmap (Ren.erase r)
 | #x => by rfl
 | d#x => by rfl
 | .spctor .. => by
@@ -104,7 +105,9 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   apply And.intro
   repeat apply Term.erasure_rmap
 | .ctor2 .apptc _ _ => by simp
-| .lam .. => erasure_rmap_lam
+| .lam .. => by
+  simp
+  apply erasure_rmap_lam
 | .tbind .allc _ _ => by simp
 | .tbind .lamt _ t => by
   -- TODO: need to show 0 is free!
@@ -165,12 +168,12 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
   simp[LeanSubst.smap, Untyped.Term.from_action]
 
-theorem erasure_sub_lift {σ : Subst Term} : {b : Term} →
-  ⟦b[re 0 :: σ+1r]⟧ = ⟦b⟧[⟦σ.lift⟧]
-| #x => by
-  simp
-  sorry
-| _ => sorry
+-- theorem erasure_sub_lift {σ : Subst Term} : {b : Term} →
+--   ⟦b[re 0 :: +1σ]⟧ = ⟦b⟧[⟦σ.lift⟧]
+-- | #x => by
+--   simp
+--   sorry
+-- | _ => sorry
 
 -- set_option pp.notation false
 theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
@@ -197,7 +200,8 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
     apply And.intro <;> apply erasure_sub_tm
   | .ctor2 .apptc _ _ => by rfl
   | .lam a t => by 
-    apply erasure_sub_lift
+    sorry
+    -- apply erasure_sub_lift
       -- induction t with
       -- | var x => 
       --   simp[LeanSubst.smap, Term.erase]
@@ -213,7 +217,6 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
       --       case _ => sorry
       --       sorry
       --     repeat sorry
-      | _ => sorry
       -- simp[LeanSubst.smap, Subst.erase, Subst.cons]
       -- generalize hs : (re 0 :: σ ∘ Ren.succ Term) = s
       -- have ih := erasure_sub_tm s t
