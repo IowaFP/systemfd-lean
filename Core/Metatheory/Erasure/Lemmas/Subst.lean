@@ -45,6 +45,39 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
 theorem erasure_subst_ty_su (b : Term) (t : Ty):
   ⟦b[su t::+0σ]⟧ = ⟦b⟧ := by apply erasure_subst_ty
 
+
+theorem erasure_rmap_lam {r : Ren Term} : {t : Term} →
+  ((λ[a]t).rmap r).erase = (λ[a]t).erase.rmap (Ren.erase r)
+| #x => rfl
+| d#x => rfl
+| .ctor0 .. => rfl
+| .ctor1 v _ => by
+  cases v with
+  | prj => 
+    simp[Term.rmap]
+    sorry
+  | appt  => 
+    simp[Term.rmap]
+    sorry
+| _ => sorry
+
+--  .lam _ t => by 
+--   cases t with
+--   | var x => rfl
+--   | defn x => rfl
+--   | ctor0 => rfl
+--   | ctor1 v _ =>
+--     cases v with
+--     | prj => 
+--       simp[rmap]
+--       -- TODO: need to show 0 is free!
+--       sorry
+--     | appt  => 
+--       -- TODO: need to show 0 is free!
+--       simp
+--       sorry
+--   | _ => sorry
+
   -- TODO: show that 0 is free in b 
   -- (substitution has no var)
   -- See Apoorv lemma + erasure on substitution.
@@ -71,22 +104,7 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   apply And.intro
   repeat apply Term.erasure_rmap
 | .ctor2 .apptc _ _ => by simp
-| .lam _ t => by 
-  cases t with
-  | var x => rfl
-  | defn x => rfl
-  | ctor0 => rfl
-  | ctor1 v _ =>
-    cases v with
-    | prj => 
-      simp[rmap]
-      -- TODO: need to show 0 is free!
-      sorry
-    | appt  => 
-      -- TODO: need to show 0 is free!
-      simp
-      sorry
-  | _ => sorry
+| .lam .. => erasure_rmap_lam
 | .tbind .allc _ _ => by simp
 | .tbind .lamt _ t => by
   -- TODO: need to show 0 is free!
