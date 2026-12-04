@@ -136,7 +136,6 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   rfl
 | .tbind .allc _ _ => by simp
 | .tbind .lamt _ t => by
-  -- TODO: need to show 0 is free!
   simp
 
   sorry
@@ -195,6 +194,7 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
   simp[LeanSubst.smap, Untyped.Term.from_action]
 
+
 -- theorem erasure_sub_lift {σ : Subst Term} : {b : Term} →
 --   ⟦b[re 0 :: +1σ]⟧ = ⟦b⟧[⟦σ.lift⟧]
 -- | #x => by
@@ -203,9 +203,9 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
 -- | _ => sorry
 
 -- set_option pp.notation false
-theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
-  ‖b[σ]‖ = ‖b‖[‖σ‖]   := 
-  match b with
+theorem erasure_smap (σ : Subst Term) (t : Term) :
+  ‖t[σ]‖ = ‖t‖[‖σ‖]   := 
+  match t with
   | #_ => by
     simp[LeanSubst.smap, Subst.act, SubstAction.act]
     split
@@ -215,18 +215,27 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
   | .spctor _ _ _ _ vn => by
     simp[LeanSubst.smap]
     funext n
-    apply erasure_sub_tm σ (vn n)
+    apply erasure_smap σ (vn n)
   | .ctor1 (.appt _) t => by 
     simp[LeanSubst.smap]
     apply And.intro
-    case _ => apply erasure_sub_tm
+    case _ => apply erasure_smap
     rfl
-  | .ctor1 (.prj _) _ => by simp; apply erasure_sub_tm
+  | .ctor1 (.prj _) _ => by simp; apply erasure_smap
   | .ctor2 .app t1 t2 => by
     simp[LeanSubst.smap]
-    apply And.intro <;> apply erasure_sub_tm
+    apply And.intro <;> apply erasure_smap
   | .ctor2 .apptc _ _ => by rfl
-  | .lam a t => by 
+  | .lam a t => by
+    simp
+    let lem1 := erasure_smap (t := t) (σ := σ.lift)
+    simp at lem1
+    simp[lem1, LeanSubst.smap]
+    congr 1
+    simp[Subst.cons]
+    funext n
+    split
+    grind
     sorry
     -- apply erasure_sub_lift
       -- induction t with
@@ -259,13 +268,13 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
     simp[Subst.hcompose_ren]
     cases t <;> try simp
     repeat sorry
-  | .cast _ _ _ => by simp; apply erasure_sub_tm
+  | .cast _ _ _ => by simp; apply erasure_smap
   | .mtch n m vn pnm vm => by
     simp[LeanSubst.smap]
     apply And.intro
     case _ => 
       funext ⟨i, lt⟩ 
-      apply erasure_sub_tm σ (vn ⟨i, lt⟩)
+      apply erasure_smap σ (vn ⟨i, lt⟩)
     case _ =>
       funext k
       sorry
@@ -325,7 +334,7 @@ theorem erasure_su_cons : {t : Term} →
 theorem erasure_sub_tm_su (b : Term) :
   ‖b[su t :: Subst.id Term]‖
   = ‖b‖[su ‖t‖  :: Subst.id Untyped.Term] := by 
-    rw[erasure_sub_tm (su t :: Subst.id Term) b]
+    rw[erasure_smap (su t :: Subst.id Term) b]
     rw[erasure_su_cons]
 
 
