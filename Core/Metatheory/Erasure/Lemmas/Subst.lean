@@ -289,7 +289,7 @@ theorem erasure_su_cons : {t : Term} →
   split
   case _ => grind only
   case _ t heq => 
-    cases t <;> repeat grind only
+    cases t <;> try grind
     case var _ => 
       rw[Term.erase]
       grind only
@@ -299,13 +299,13 @@ theorem erasure_su_cons : {t : Term} →
   split
   case _ => grind only
   case _ t heq =>
-    cases t <;> repeat grind only
+    cases t <;> try grind only
     rw[Term.erase]
     grind only
 | .spctor .. => by
   try simp[Subst.cons]
   funext n
-  repeat split <;> repeat grind only
+  repeat split <;> try grind only
   case _ _ _ _ _ _ heq =>
     injection heq with a_eq
     simp[←a_eq]
@@ -319,7 +319,7 @@ theorem erasure_su_cons : {t : Term} →
 | .lam b .. => by 
   simp[Subst.cons]
   funext n
-  repeat split <;> repeat grind only
+  repeat split <;> try grind only
   case _ _ _ _ heq  => 
     split at heq
     simp[←Action.erasure_su_simp, ←heq]
