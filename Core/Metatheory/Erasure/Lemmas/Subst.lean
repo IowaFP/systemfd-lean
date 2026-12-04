@@ -35,7 +35,7 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
 | .tbind .lamt _ t => by simp; apply erasure_subst_ty
 | .mtch m n vm pmn vn => by
     simp; apply And.intro; funext;
-    apply ((fun b' => erasure_subst_ty σ b') <$> vm)
+    apply (erasure_subst_ty σ <$> vm)
     apply And.intro; funext;
     apply Pattern.erasure_subst
     funext;
@@ -78,18 +78,21 @@ theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
   case _ t => simp[Ren.erase]
   case _ t => simp[LeanSubst.rmap]
 
-theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
-    ⟦t⟧[⟦re 0 :: σ ∘ Ren.succ Term⟧] =
-    ⟦t⟧[re 0 :: ⟦σ⟧ ∘ Ren.succ Untyped.Term] := by
-    generalize hs : re 0 :: σ ∘ Ren.succ Term = s
-    cases t <;> try simp[LeanSubst.smap] <;> try trivial
-    case _ a =>
-      split
-      case _ => 
-        
-        sorry
-      case _ => sorry
-    repeat sorry
+-- TODO: need a way to keep track when a new variable
+-- is *used* for terms vs types!
+--
+-- theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
+--     ⟦t⟧[⟦re 0 :: σ ∘ Ren.succ Term⟧] =
+--     ⟦t⟧[re 0 :: ⟦σ⟧ ∘ Ren.succ Untyped.Term] := by
+--     generalize hs : re 0 :: σ ∘ Ren.succ Term = s
+--     cases t <;> try simp[LeanSubst.smap] <;> try trivial
+--     case _ a =>
+--       split
+--       case _ => 
+--
+--         sorry
+--       case _ => sorry
+--     repeat sorry
     -- Untyped.Term.smap
     --   (re 0 ::
     --     {
@@ -103,6 +106,13 @@ theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
 theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
   simp[LeanSubst.smap, Untyped.Term.from_action]
+
+theorem erasure_sub_lift {σ : Subst Term} : {b : Term} →
+  ⟦b[re 0 :: σ+1r]⟧ = ⟦b⟧[⟦σ.lift⟧]
+| #x => by
+  simp
+  sorry
+| _ => sorry
 
 -- set_option pp.notation false
 theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
@@ -128,21 +138,39 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
     simp[LeanSubst.smap]
     apply And.intro <;> apply erasure_sub_tm
   | .ctor2 .apptc _ _ => by rfl
-  | .lam a t => by
-      simp[LeanSubst.smap, Subst.erase]
-      generalize hs : (re 0 :: σ ∘ Ren.succ Term) = s
-      have ih := erasure_sub_tm s t
-      simp[LeanSubst.smap] at ih
-      rw[ih]
-      subst s 
-      apply erasure_sub_tm_ren
+  | .lam a t => by 
+    apply erasure_sub_lift
+      -- induction t with
+      -- | var x => 
+      --   simp[LeanSubst.smap, Term.erase]
+      --   cases x with
+      --   | zero => simp[Untyped.Term.from_action]
+      --   | succ x => 
+      --     simp[LeanSubst.rmap]
+      --     split <;> simp
+      --     split <;> try simp
+      --     case _ _ _ heq => 
+      --       cases σ.act x
+      --       case _ => sorry
+      --       case _ => sorry
+      --       sorry
+      --     repeat sorry
+      | _ => sorry
+      -- simp[LeanSubst.smap, Subst.erase, Subst.cons]
+      -- generalize hs : (re 0 :: σ ∘ Ren.succ Term) = s
+      -- have ih := erasure_sub_tm s t
+      -- simp[LeanSubst.smap] at ih
+      -- simp[ih]
+
+      -- apply erasure_sub_tm_ren
   | .tbind .allc _ t => by
     simp[Subst.hcompose_ren]
     rw[←Untyped.Term.unit]
     apply erasure_sub_unit ⟦σ⟧
   | .tbind .lamt _ t => by
     simp[Subst.hcompose_ren]
-    sorry
+    cases t <;> try simp
+    repeat sorry
   | .cast _ _ _ => by simp; apply erasure_sub_tm
   | .mtch n m vn pnm vm => by
     simp[LeanSubst.smap]
