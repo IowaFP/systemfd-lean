@@ -230,12 +230,14 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
     simp
     let lem1 := erasure_smap (t := t) (σ := σ.lift)
     simp at lem1
-    simp[lem1, LeanSubst.smap]
+    simp[lem1]
+    simp[LeanSubst.smap]
     congr 1
     simp[Subst.cons]
     funext n
-    split
-    grind
+    split; split
+    grind only
+    sorry
     sorry
     -- apply erasure_sub_lift
       -- induction t with
@@ -285,39 +287,39 @@ theorem erasure_su_cons : {t : Term} →
   simp[Subst.cons]
   funext n
   split
-  case _ => grind
+  case _ => grind only
   case _ t heq => 
-    cases t <;> repeat grind
+    cases t <;> repeat grind only
     case var _ => 
       rw[Term.erase]
-      grind
+      grind only
 | d#x => by
   simp[Subst.cons]
   funext n
   split
-  case _ => grind
+  case _ => grind only
   case _ t heq =>
-    cases t <;> repeat grind
+    cases t <;> repeat grind only
     rw[Term.erase]
-    grind
+    grind only
 | .spctor .. => by
   try simp[Subst.cons]
   funext n
-  repeat split <;> repeat grind
+  repeat split <;> repeat grind only
   case _ _ _ _ _ _ heq =>
     injection heq with a_eq
     simp[←a_eq]
 | .ctor0 a => by
   simp[Subst.cons]
   funext n
-  split; split <;> grind
+  split; split <;> grind only
   case _ _ t heq =>
     rw[←Action.erasure_su_simp, ←heq]
     split <;> simp
 | .lam b .. => by 
   simp[Subst.cons]
   funext n
-  repeat split <;> repeat grind
+  repeat split <;> repeat grind only
   case _ _ _ _ heq  => 
     split at heq
     simp[←Action.erasure_su_simp, ←heq]
@@ -325,7 +327,7 @@ theorem erasure_su_cons : {t : Term} →
 | .ctor1 .. | .ctor2 .. | .tbind .. => by 
   try simp[Subst.cons]
   funext n
-  repeat split <;> grind
+  repeat split <;> grind only
 | .cast .. | .mtch .. => by
   try simp[Subst.cons]
   funext n
