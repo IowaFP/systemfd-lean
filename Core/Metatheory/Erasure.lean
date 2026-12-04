@@ -13,7 +13,7 @@ theorem erasure (wf : ⊢ G) :
   G ⊢ t1 ~> t2 → ‖G‖  ⊢ ‖t1‖  ~>? ‖t2‖ 
 -- TODO: determine why this broke!
 | .beta (b := b) (t := t) => by
-    simp
+    rw[Erasure.erase]
     rw[erasure_sub_tm_su b]
     exact .step .beta
 | @Red.betat G t A b => by
@@ -46,9 +46,12 @@ theorem erasure (wf : ⊢ G) :
   generalize h2 : ‖t'‖  = et'
   have ih := erasure wf s
   rw[h1, h2] at ih
+  simp at h1
+  simp at h2
+  rw[h1, h2]
   rcases ih with _ | hr
-  exact .refl
-  exact .step (.app_congr hr)
+  · exact .refl
+  · exact .step (.app_congr hr)
 | .ctor1_congr (v := .prj _) s => by apply erasure wf s
 | .apptc_congr1 _ | .apptc_congr2 _ | .cast_congr _ => .refl
 | .allc_congr s => .refl 
@@ -69,9 +72,12 @@ theorem erasure (wf : ⊢ G) :
     generalize hss' : ‖ss' i‖ = x'
     let e := erasure wf st
     rw[hss', hss] at e
+    simp at hss
+    simp at hss'
     cases e
     case _ =>
-      have hfs : (fun n => (ss n).erase) =  (fun n => (ss' n).erase) := by grind
+      have hfs : (fun n => ‖ss n‖) =  (fun n => ‖ss' n‖) := by simp; grind
+      simp at hfs
       rw[hfs]
       .exact .refl
     case _ st =>
