@@ -10,7 +10,7 @@ namespace Core
 -- Bottom to top should be star. Might be arbitrarily any steps at the top
 -- TODO: explore bisimulations
 theorem erasure (wf : ⊢ G) :
-  G ⊢ t1 ~> t2 → ⟦G⟧ ⊢ ⟦t1⟧ ~>? ⟦t2⟧
+  G ⊢ t1 ~> t2 → ‖G‖  ⊢ ‖t1‖  ~>? ‖t2‖ 
 -- TODO: determine why this broke!
 | .beta (b := b) (t := t) => by
     simp
@@ -42,8 +42,8 @@ theorem erasure (wf : ⊢ G) :
 | .ctor1_congr (v := .appt _) (t := t) (t' := t') s
 | .app_congr (f := t) (f' := t') s => by
   simp
-  generalize h1 : ⟦t⟧ = et
-  generalize h2 : ⟦t'⟧ = et'
+  generalize h1 : ‖t‖  = et
+  generalize h2 : ‖t'‖  = et'
   have ih := erasure wf s
   rw[h1, h2] at ih
   rcases ih with _ | hr
@@ -65,13 +65,13 @@ theorem erasure (wf : ⊢ G) :
 --   Red G (openm! x Ts1 Ts2 ts) (openm! x Ts1 Ts2 ts')
 | @Red.match_congr G m ss' n ps bs ss i st a => by
     simp
-    generalize hss' : ⟦ss' i⟧ = x'
-    generalize hss : ⟦ss i⟧ = x
+    generalize hss : ‖ss i‖  = x
+    generalize hss' : ‖ss' i‖ = x'
     let e := erasure wf st
     rw[hss', hss] at e
     cases e
     case _ =>
-      have hfs : (fun n => ⟦ss n⟧) =  (fun n => ⟦ss' n⟧) := by grind
+      have hfs : (fun n => (ss n).erase) =  (fun n => (ss' n).erase) := by grind
       rw[hfs]
       .exact .refl
     case _ st =>

@@ -14,6 +14,7 @@ inductive Term : Type where
 | spctor : String -> Fun.Vec Term n -> Term
 | app : Term -> Term -> Term
 | lam : Term -> Term
+| lamt : Term → Term
 | mtch m n : Fun.Vec Term m -> Fun.Vec (Pattern m) n -> Fun.Vec Term n -> Term
 
 prefix:max "#" => Term.var
@@ -21,6 +22,7 @@ prefix:max "d#" => Term.defn
 
 notation:70 f " • " a:70 => Term.app f a
 notation "λ" t => Term.lam t
+notation "Λ" t => Term.lamt t
 
 @[simp]
 abbrev Term.unit := λ#0
@@ -40,6 +42,7 @@ def Term.rmap (r : Ren Term) : Term -> Term
 | spctor x t => spctor x (rmap r <$> t)
 | app f t => app (rmap r f) (rmap r t)
 | lam t => lam (rmap r.lift t)
+| lamt t => lamt (rmap r t)
 | mtch m n t1 t2 t3 => mtch m n (rmap r <$> t1) t2  (rmap r <$> t3)
 
 instance : RenMap Term Term where
@@ -52,6 +55,7 @@ def Term.smap (σ : Subst Term) : Term -> Term
 | spctor x t => spctor x (smap σ <$> t)
 | app t1 t2 => app (smap σ t1) (smap σ t2)
 | lam t => lam (smap σ.lift t)
+| lamt t => lamt (smap σ t)
 | mtch m n t1 t2 t3 => mtch m n (smap σ <$> t1) t2 (smap σ <$> t3)
 
 instance : SubstMap Term Term where
@@ -115,7 +119,7 @@ inductive Red (G : List Global) : Term -> Term -> Prop where
 ----------------------------------------------------------------
 -- TODO: adjust. Maybe .unit • 
 | beta : Red G ((λ b) • t) b[su t::+0σ]
-| unit : Red G (t • .unit) t
+| betat : Red G ((Λ t) • a) t
 ----------------------------------------------------------------
 ---- Data Matching
 ----------------------------------------------------------------

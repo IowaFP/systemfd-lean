@@ -11,31 +11,18 @@ open List
 
 namespace Core
 
-/-- Erasure from a type in `Core` to `Untyped`.-/
+/-- Erasure from a type in `Core` to `Untyped`.
+The index `bigLams` tracks the number of Λ's
+in the  -/
 class Erasure (T : Type u)(U : outParam (Type v)) where
-  erase : T → U
-notation "⟦" t "⟧" => Erasure.erase t
+  erase :  T → U
+scoped notation:max "‖" x "‖" => Erasure.erase x
 
 instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (List T) (List U) where
   erase v := v.map Erasure.erase
 
 instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Vec T n) (Vec U n) where
   erase v := v.map Erasure.erase
-
-@[simp]
-theorem erasure_lst_app [Erasure T U] {G : List T}:
-  ⟦G ++ G'⟧ = ⟦G⟧ ++ ⟦G'⟧ := by apply List.map_append
-
-@[simp]
-theorem erasure_lst_cons [Erasure T U] {G : List T} :
-  ⟦g :: G⟧ = ⟦g⟧ :: ⟦G⟧ := by apply List.map_cons
-
-@[simp]
-theorem erasure_lst_single [Erasure T U] {g : T} :
-  ⟦[g]⟧ = [⟦g⟧] := by apply List.map_singleton
-
-instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Fun.Vec T n) (Fun.Vec U n) where
-  erase v := fun n => Erasure.erase (v n)
 
 @[simp]
 def Pattern.erase (pm : Pattern m) : Untyped.Pattern m :=
@@ -50,26 +37,47 @@ theorem Pattern.erasure_pm {pm : Pattern pm }: Erasure.erase pm = pm.erase := rf
 
 /--
 Erases both types and coercions.
+Here, `bigLams` is the number of Λs
+that appear in the input.
 -/
 @[simp]
 def Term.erase : Term → Untyped.Term
-  | #x => #x
-  | d#x => d#x
-  | spctor _ x _ _ ts => .spctor x (Term.erase <$> ts)
-  | ctor0 (.refl _) => .unit
-  | ctor1 (.appt _) b => .app b.erase .unit
-  | ctor1 (.prj _) t => t.erase
-  | ctor2 .app t1 t2 => .app t1.erase t2.erase
-  | ctor2 .apptc _ _ => .unit
-  | lam _ t => .lam t.erase
-  | tbind .allc _ _ => .unit
-  | tbind .lamt _ t => .lam t.erase
-  | cast _ _ t => t.erase
-  | mtch m n vm pmn vn => 
-    .mtch m n (erase <$> vm) (Pattern.erase <$> pmn) (erase <$> vn)
+| #x => #x
+| d#x => d#x
+| spctor _ x _ _ ts => .spctor x (erase <$> ts)
+| ctor0 (.refl _) => .unit
+| ctor1 (.appt _) b => .app b.erase .unit
+| ctor1 (.prj _) t => t.erase
+| ctor2 .app t1 t2 => .app t1.erase t2.erase
+| ctor2 .apptc _ _ => .unit
+| lam _ t => .lam t.erase 
+| tbind .allc _ _ => .unit
+| tbind .lamt _ t => .lamt t.erase
+| cast _ _ t => t.erase
+| mtch m n vm pmn vn => 
+  .mtch m n 
+    (erase <$> vm)
+    (Pattern.erase <$> pmn) 
+    (erase <$> vn)
+
 
 instance : Erasure Term Untyped.Term where
   erase := Term.erase
+
+@[simp]
+theorem erasure_lst_app [Erasure T U] {G G' : List T} :
+  Erasure.erase (G ++ G') = Erasure.erase G ++ Erasure.erase G' := by apply List.map_append
+
+@[simp]
+theorem erasure_lst_cons [Erasure T U] {G : List T} :
+  ‖g :: G‖ = ‖g‖ :: ‖G‖  := by apply List.map_cons
+
+@[simp]
+theorem erasure_lst_single [Erasure T U] {g : T} :
+  ‖[g]‖ = [‖g‖] := by apply List.map_singleton
+
+instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Fun.Vec T n) (Fun.Vec U n) where
+  erase v := fun n => Erasure.erase (v n)
 
 @[simp] 
 theorem Term.erasure_defn {t : Term} : Erasure.erase t = t.erase := by rfl

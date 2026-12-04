@@ -72,7 +72,7 @@ theorem GlobalEnv.lookup_singleton_elim : {g : Global} →
   intros h
   rw[GlobalEnv.lookup_inst_none] at h
   contradiction
-| .octor .. | .openm .. | .odata .. => by
+| .octor .. | .openm ..  | .odata .. => by
   intros h
   unfold lookup at h
   split at h <;> try (first | simp at h | contradiction)
@@ -84,7 +84,7 @@ theorem GlobalEnv.lookup_nomatch :
   simp[lookup] at h
 
 theorem lookup_erasure_ty_none : {g : Global} →
-  (⟦g⟧ : Untyped.Global) = .erased
+  ‖g‖  = .erased
   → lookup x [g] ≠ some (.defn y a t)
 | .data _ _ _ ctors => by
   intros h
@@ -105,7 +105,7 @@ theorem lookup_erasure_ty_none : {g : Global} →
 
 theorem lookup_erasure_singleton_some :
   lookup x [g] = some (.defn y a t)
-  → Untyped.lookup x [⟦g⟧] = some (.defn y ⟦t⟧) := by
+  → Untyped.lookup x [‖g‖] = some (.defn y ‖t‖) := by
     intros h
     cases g with
     | defn s t' =>
@@ -127,7 +127,7 @@ theorem lookup_erasure_singleton_some :
 
 theorem lookup_erasure_singleton_none :
  lookup x [g] = none
-  → Untyped.lookup x [⟦g⟧] = none
+  → Untyped.lookup x [‖g‖] = none
   := by
     intros h
     unfold Untyped.lookup
@@ -155,8 +155,8 @@ theorem wf_weaken (wf : ⊢ (h :: ts)) : ⊢ ts := by
 
 theorem lookup_erasure (wf : ⊢ G) :
   lookup x G = some (Entry.defn y a t)
-  → Untyped.lookup x ⟦G⟧
-    = some (Untyped.Entry.defn x ⟦t⟧) := by
+  → Untyped.lookup x ‖G‖ 
+    = some (Untyped.Entry.defn x ‖t‖) := by
   intro h1
   rcases G with _ | ⟨h, ts⟩
   contradiction
@@ -171,14 +171,14 @@ theorem lookup_erasure (wf : ⊢ G) :
   case _ h3 => 
     let ⟨h3l, h3r⟩ := h3; clear h3
     rw[erasure_lst_app, erasure_lst_single]
-    rw[Untyped.lookup_elim_left ⟦ts⟧ (lookup_erasure_singleton_none h3l)]
+    rw[Untyped.lookup_elim_left ‖ts‖  (lookup_erasure_singleton_none h3l)]
     rw[←lookup_erasure (wf_weaken wf) h3r]
 
 -- TODO: avoid cases by matching on *G*,
 -- JUST the List, not the globals
 theorem GlobalEnv.erasure_ty (wf : ⊢ G) :
   lookup_defn G x = some (A, t)
-  → Untyped.lookup_defn ⟦G⟧ x = ⟦t⟧ := by
+  → Untyped.lookup_defn ‖G‖ x = ‖t‖  := by
   intro h
   simp[lookup_defn] at h
   simp[Option.bind_eq_some_iff] at h
@@ -191,7 +191,7 @@ theorem GlobalEnv.erasure_ty (wf : ⊢ G) :
   rcases h2 with ⟨e1, e2⟩
   subst e1 e2
   simp[Untyped.lookup_defn, Option.bind_eq_some_iff]
-  exists .defn x ⟦t⟧
+  exists .defn x ‖t‖ 
   apply And.intro
   apply lookup_erasure wf h1
   rfl

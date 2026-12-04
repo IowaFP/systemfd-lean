@@ -8,7 +8,7 @@ open LeanSubst
 namespace Core
 
 theorem Vec.erase_map_to {t3 : Fun.Vec Term m} : 
-  (Fun.Vec.to fun i => ⟦t3 i⟧) = Vec.map Term.erase (↑t3) := by
+  (Fun.Vec.to fun i => (t3 i).erase) = Vec.map Term.erase (↑t3) := by
   induction ↑t3 using Fun.Vec.induction <;> try simp
   case nil => 
     simp[Fun.Vec.nil]
@@ -32,16 +32,16 @@ theorem Vec.erase_map_to {t3 : Fun.Vec Term m} :
 
 theorem erasure_data_prop {vm : Fun.Vec Term m} {ctors : Vec Constructor m}:
   Term.IsData v vm ctors 
-  → Untyped.Term.IsData (Fun.Vec.to (fun i => ⟦vm i⟧)) (ctors.map Constructor.erase) := by
+  → Untyped.Term.IsData (Fun.Vec.to (fun i => ‖vm i‖)) (ctors.map Constructor.erase) := by
   intros h
   cases h
   case _ => exact .nil 
   case _ m1 m2 n1 n2 x c ct t1 t2 t3 ts hd htl =>
     have hd' := erasure_data_prop htl
-    have hs' : .spctor c (Term.erase <$> t3) = ⟦vm.head⟧ := by rw[←hd]; simp
-    have hc' : ⟨c, n1, Fun.Vec.to fun i => ⟦t3 i⟧⟩ = ⟦ct⟧ := by
+    have hs' : .spctor c (Term.erase <$> t3) = ‖vm.head‖ := by rw[←hd]; simp
+    have hc' : ⟨c, n1, Fun.Vec.to fun i => ‖t3 i‖ ⟩ = ‖ct‖  := by
       rw[←ts]
-      simp
+      simp[Erasure.erase]
       rw[Vec.erase_map_to]
     exact .cons hd' hs' hc'
 
@@ -54,7 +54,7 @@ theorem Pattern.match_inj :
 
 theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} :
   Pattern.Match ctors pm
-  → Untyped.Pattern.Match (ctors.map Constructor.erase) ⟦pm⟧ := by 
+  → Untyped.Pattern.Match (ctors.map Constructor.erase) ‖pm‖ := by 
     intros h
     cases ctors
     cases pm <;> try simp
@@ -65,7 +65,7 @@ theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} 
       case _ ph ptl =>
         rw[hp] at h
         let ⟨htl, hcp⟩ := Pattern.match_inj h
-        generalize hp' : ⟦ph :: ptl⟧ = pm'
+        generalize hp' : ‖ph :: ptl‖ = pm'
         simp[Pattern.erase] at hp'
         cases hp'
         cases hd
@@ -75,14 +75,14 @@ theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} 
 
 theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern m) n} {i : Fin n} :
   Pattern.Match ctors (ps i)
-  → Untyped.Pattern.Match (ctors.map Constructor.erase) ⟦ps i⟧ := by 
+  → Untyped.Pattern.Match (ctors.map Constructor.erase) ‖ps i‖  := by 
     intros h
     apply erasure_pattern_match_full h
 
 --  TODO: use theorems in Subst for this.
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
   t2 = (bs i)[Constructor.subst_type ctors ++ LeanSubst.Subst.id Ty][Constructor.subst ctors ++ LeanSubst.Subst.id Term]
-  → ⟦t2⟧ = ⟦bs i⟧[Untyped.Constructor.subst (Lilac.Vec.map Constructor.erase ctors) ++ LeanSubst.Subst.id Untyped.Term] := by
+  → ‖t2‖  = ‖bs i‖[Untyped.Constructor.subst (Lilac.Vec.map Constructor.erase ctors) ++ LeanSubst.Subst.id Untyped.Term] := by
   intro h
   simp[h]
   cases ctors

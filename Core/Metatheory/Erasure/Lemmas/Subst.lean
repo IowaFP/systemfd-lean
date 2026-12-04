@@ -13,13 +13,13 @@ open List
 namespace Core
 
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
-  ⟦pmn.smap σ⟧ = ⟦pmn⟧
+  ‖pmn.smap σ‖ = ‖pmn‖ 
 | 0, .nil => by rfl
 | n + 1, .cons _ _ => by
   simp
   apply Pattern.erasure_subst
 
-theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
+theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ‖b[σ]‖ = ‖b‖ 
 | #x | d#x | .ctor0 _ => by rfl
 | .spctor v s v1 v2 ts => by
   simp [Term.erase]; funext;
@@ -43,33 +43,29 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ⟦b[σ]⟧ = ⟦b⟧
 | .lam _ t => by simp; apply erasure_subst_ty
 
 theorem erasure_subst_ty_su (b : Term) (t : Ty):
-  ⟦b[su t::+0σ]⟧ = ⟦b⟧ := by apply erasure_subst_ty
+  ‖b[su t ::+0σ]‖ = ‖b‖  := by apply erasure_subst_ty
 
 -- theorem erasure_prj_fvs :
 --     sorry
 
 -- TODO: add back notation in LHS.
-theorem erasure_rmap_lam {r : Ren Term} : {t : Term} →
-  (t⟨0 :: r ∘ +1r⟩).erase = ⟦t⟧⟨0 :: Ren.erase r ∘ +1r⟩
-| #x => rfl
-| d#x => rfl
-| .ctor0 .. => rfl
-| .ctor1 v t =>
-  match v with
-  | .prj _ => erasure_rmap_lam (t := t)
-  | .appt a => by 
-    -- rw[←Term.erase]
-    simp[erasure_rmap_lam]
-    rfl
-| λ[a'] t => by 
-  simp_all
-  induction t <;> try simp_all
-  case var x =>
-    cases x <;> try simp_all
-    case zero => rfl 
-    repeat sorry
-  repeat sorry
-| _ => sorry
+-- theorem erasure_rmap_lam {r : Ren Term} : {t : Term} →
+--   (t⟨0 :: r ∘ Ren.succ Term⟩).erase = ⟦t⟧⟨0 :: Ren.erase r ∘ Ren.succ
+--   Untyped.Term⟩
+-- | #x => rfl
+-- | d#x => rfl
+-- | .ctor0 .. => rfl
+-- | .ctor1 v t =>
+--   match v with
+--   | .prj _ => erasure_rmap_lam (t := t)
+--   | .appt a => by 
+--     -- rw[←Term.erase]
+--     simp[erasure_rmap_lam]
+--     rfl
+-- | λ[a'] t => by 
+--   simp
+--   repeat sorry
+-- | _ => sorry
 
 --  .lam _ t => by 
 --   cases t with
@@ -95,9 +91,28 @@ theorem erasure_rmap_lam {r : Ren Term} : {t : Term} →
   -- Something similar to prove strengthening.
   -- Look at Core.Ty.FreeVars
   -- FV.var_not_in_one_more -> use this generalization
+
+
+
+-- @[simp]
+-- theorem Term.erasure_re_lift {σ : Ren Term} {t : Term} :
+--   t[σ.lift].erase = ⟦t⟧[⟦σ.lift⟧] := by sorry
+
+-- @[simp]
+-- theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
+--   ⟦t⟨r⟩⟧ = ⟦t⟧.rmap (Ren.erase r) := by
+--     intro t
+--     induction t generalizing r
+--     case lam _ t ih =>
+--       have lem1 := ih (r := r.lift)
+--       simp at lem1
+--       simp[lem1]
+--       rfl
+--     repeat sorry
+
 @[simp]
 theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
-  ⟦t⟨r⟩⟧ = t.erase.rmap (Ren.erase r)
+  ‖t⟨r⟩‖ = ‖t‖.rmap (Ren.erase r)
 | #x => by rfl
 | d#x => by rfl
 | .spctor .. => by
@@ -114,13 +129,16 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   apply And.intro
   repeat apply Term.erasure_rmap
 | .ctor2 .apptc _ _ => by simp
-| .lam .. => by
-  simp
-  apply erasure_rmap_lam
+| .lam _ t => by
+  let lem1 := erasure_rmap (t := t) (r := r.lift)
+  simp at lem1
+  simp[lem1]
+  rfl
 | .tbind .allc _ _ => by simp
 | .tbind .lamt _ t => by
   -- TODO: need to show 0 is free!
   simp
+
   sorry
 | .cast _ _ t => Term.erasure_rmap (t := t)
 | .mtch  m n vm pmn vn => by
@@ -186,7 +204,7 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
 
 -- set_option pp.notation false
 theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
-  ⟦b[σ]⟧ = ⟦b⟧[⟦σ⟧] := 
+  ‖b[σ]‖ = ‖b‖[‖σ‖]   := 
   match b with
   | #_ => by
     simp[LeanSubst.smap, Subst.act, SubstAction.act]
@@ -236,7 +254,7 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
   | .tbind .allc _ t => by
     simp[Subst.hcompose_ren]
     rw[←Untyped.Term.unit]
-    apply erasure_sub_unit ⟦σ⟧
+    apply erasure_sub_unit ‖σ‖
   | .tbind .lamt _ t => by
     simp[Subst.hcompose_ren]
     cases t <;> try simp
@@ -253,7 +271,7 @@ theorem erasure_sub_tm (σ : Subst Term) (b : Term) :
       sorry
 
 theorem erasure_su_cons : {t : Term} →
-  ⟦su t :: Subst.id Term⟧ = su ⟦t⟧ :: Subst.id Untyped.Term
+  ‖su t :: Subst.id Term‖ = su ‖t‖  :: Subst.id Untyped.Term
 | #x => by
   simp[Subst.cons]
   funext n
@@ -305,8 +323,8 @@ theorem erasure_su_cons : {t : Term} →
   cases n <;> try simp
 
 theorem erasure_sub_tm_su (b : Term) :
-  ⟦b[su t :: Subst.id Term]⟧
-  = ⟦b⟧[su ⟦t⟧ :: Subst.id Untyped.Term] := by 
+  ‖b[su t :: Subst.id Term]‖
+  = ‖b‖[su ‖t‖  :: Subst.id Untyped.Term] := by 
     rw[erasure_sub_tm (su t :: Subst.id Term) b]
     rw[erasure_su_cons]
 
