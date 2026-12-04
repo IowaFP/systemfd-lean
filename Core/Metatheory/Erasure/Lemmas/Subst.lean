@@ -48,18 +48,27 @@ theorem erasure_subst_ty_su (b : Term) (t : Ty):
 -- theorem erasure_prj_fvs :
 --     sorry
 
+-- TODO: add back notation in LHS.
 theorem erasure_rmap_lam {r : Ren Term} : {t : Term} →
-  ⟦t⟨0 :: r ∘ +1r⟩⟧ = ⟦t⟧⟨0 :: Ren.erase r ∘ +1r⟩
+  (t⟨0 :: r ∘ +1r⟩).erase = ⟦t⟧⟨0 :: Ren.erase r ∘ +1r⟩
 | #x => rfl
 | d#x => rfl
 | .ctor0 .. => rfl
 | .ctor1 v t =>
   match v with
   | .prj _ => erasure_rmap_lam (t := t)
-  | appt  => by 
-    sorry
+  | .appt a => by 
+    -- rw[←Term.erase]
+    simp[erasure_rmap_lam]
+    rfl
 | λ[a'] t => by 
-  sorry
+  simp_all
+  induction t <;> try simp_all
+  case var x =>
+    cases x <;> try simp_all
+    case zero => rfl 
+    repeat sorry
+  repeat sorry
 | _ => sorry
 
 --  .lam _ t => by 
