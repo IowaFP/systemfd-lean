@@ -17,6 +17,9 @@ class Erasure (T : Type u)(U : outParam (Type v)) where
   erase :  T → U
 scoped notation:max "‖" x "‖" => Erasure.erase x
 
+instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Option T) (Option U) where
+  erase v := v.map Erasure.erase
+
 instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (List T) (List U) where
   erase v := v.map Erasure.erase
 

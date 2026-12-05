@@ -47,7 +47,7 @@ theorem Pattern.match_inj :
     intros h
     cases cs <;> cases ps <;> apply And.intro <;> cases h <;> try grind only
 
-theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} :
+theorem erasure_pattern_match {ctors : Vec Constructor m} {pm : Pattern m} :
   Pattern.Match ctors pm
   → Untyped.Pattern.Match (ctors.map Constructor.erase) ‖pm‖ := by 
     intros h
@@ -64,15 +64,9 @@ theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} 
         simp[Pattern.erase] at hp'
         cases hp'
         cases hd
-        let htl' := erasure_pattern_match_full htl
+        let htl' := erasure_pattern_match htl
         rw[←hcp] 
         exact .cons htl' rfl rfl
-
-theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern m) n} {i : Fin n} :
-  Pattern.Match ctors (ps i)
-  → Untyped.Pattern.Match (ctors.map Constructor.erase) ‖ps i‖  := by 
-    intros h
-    apply erasure_pattern_match_full h
 
 @[simp]
 theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
@@ -139,7 +133,7 @@ theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
 --  TODO: use theorems in Subst for this.
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
   t2 = (bs i)[Constructor.subst_type ctors ++ LeanSubst.Subst.id Ty][Constructor.subst ctors ++ LeanSubst.Subst.id Term]
-  → ‖t2‖  = ‖bs i‖[Untyped.Constructor.subst ‖ctors‖ ++ LeanSubst.Subst.id Untyped.Term] := by
+  → ‖t2‖  = ‖bs i‖[Untyped.Constructor.subst ‖ctors‖ ++ Subst.id Untyped.Term] := by
   intro h
   rw[h]
   generalize hts : Constructor.subst ctors ++ Subst.id Term = ts
@@ -149,10 +143,20 @@ theorem erasure_data_subst {bs : Fun.Vec Term n} :
   rw[lem1, lem2]
   subst ts
   congr 1 
-  have lem3 := Subst.erase_append (l := Constructor.subst ctors) (σ := Subst.id Term)
-  conv at lem3 =>
-    rhs
-    simp[Erasure.erase]
   rw[←Constructor.erase_subst]
-  apply lem3
+  apply Subst.erase_append
 
+theorem erasure_openm_subst {Ts1 : Vec Ty m1} {Ts2 : Vec Ty m2} {b' b : Term} :
+  b' = b[Constructor.subst_type ctors ++ Ts2.list.reverse.map su ++ Ts1.list.reverse.map su ++ Subst.id Ty][Constructor.subst ctors ++ Subst.id Term] →
+  ‖b'‖ = ‖b‖[Untyped.Constructor.subst ‖ctors‖ ++ Subst.id Untyped.Term] := by
+  intros h
+  rw[h]
+  generalize hts : Constructor.subst ctors ++ Subst.id Term = ts
+  generalize htys : Constructor.subst_type ctors ++ Ts2.list.reverse.map su ++ Ts1.list.reverse.map su ++ Subst.id Ty = tys
+  let lem1 := erasure_smap ts b[tys]
+  let lem2 := erasure_subst_ty tys b
+  rw[lem1, lem2]
+  congr 1
+  rw[←Constructor.erase_subst]
+  subst ts
+  apply Subst.erase_append 

@@ -90,6 +90,12 @@ theorem erasure (wf : ⊢ G) :
 --   Red G (ts i) (ts' i) ->
 --   (∀ j ≠ i, ts j = ts' j) ->
 --   Red G (openm! x Ts1 Ts2 ts) (openm! x Ts1 Ts2 ts')
-| .openm_match .. => sorry
+| .openm_match hd hg hp hs => by
+  have hd' := erasure_data_prop hd
+  have hg' := GlobalEnv.erasure_some_inst hg
+  have hp' := erasure_pattern_match hp
+  have hs' := erasure_openm_subst hs
+  repeat sorry
+  -- exact .step (.openm_match hd' hg' hp' hs')
 | _ => sorry
 

@@ -197,5 +197,10 @@ theorem GlobalEnv.erasure_ty (wf : ⊢ G) :
   apply lookup_erasure wf h1
   rfl
 
--- theorem erasure_well_def (wf : ⊢ G)
-
+theorem GlobalEnv.erasure_some_inst {G : GlobalEnv} {i : Nat} :
+  G[i]? = some (Global.inst x p b) →
+  ‖G[i]?‖ = some (Untyped.Global.inst x ‖p‖ ‖b‖) := by 
+    induction G <;> try simp  
+    case _ head tail ih =>
+      intros h
+      simp[h, Erasure.erase]
