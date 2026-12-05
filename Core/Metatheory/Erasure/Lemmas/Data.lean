@@ -1,7 +1,7 @@
 import Core.Metatheory.Erasure.Definition
 import Core.Reduction
 import Core.Untyped.Definition
-import Core.MetaTheory.Erasure.Lemmas.Subst
+import Core.Metatheory.Erasure.Lemmas.Subst
 
 open Lilac
 open LeanSubst

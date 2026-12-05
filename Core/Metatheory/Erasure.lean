@@ -90,6 +90,6 @@ theorem erasure (wf : ⊢ G) :
 --   Red G (ts i) (ts' i) ->
 --   (∀ j ≠ i, ts j = ts' j) ->
 --   Red G (openm! x Ts1 Ts2 ts) (openm! x Ts1 Ts2 ts')
-| .open_match => sorry
+| .openm_match .. => sorry
 | _ => sorry
 
