@@ -8,7 +8,6 @@ import Core.Metatheory.Erasure.Definition
 
 open Lilac
 open LeanSubst
-open List
 
 namespace Core
 
