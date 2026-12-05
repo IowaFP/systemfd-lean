@@ -50,7 +50,7 @@ theorem Pattern.match_inj :
   → Pattern.Match cs ps ∧ c.fst = p.fst
     := by 
     intros h
-    cases cs <;> cases ps <;> apply And.intro <;> cases h <;> try grind
+    cases cs <;> cases ps <;> apply And.intro <;> cases h <;> try grind only
 
 theorem erasure_pattern_match_full {ctors : Vec Constructor m} {pm : Pattern m} :
   Pattern.Match ctors pm

@@ -18,7 +18,7 @@ theorem GlobalEnv.lookup_singleton_some_eq :
   unfold lookup
   intros h
   split at h
-  grind
+  grind only [= Option.pure_apply]
   contradiction
 
 theorem GlobalEnv.lookup_inst_none :
@@ -44,8 +44,10 @@ theorem GlobalEnv.lookup_data_vec_elim :
         case _ hxi => 
           rw[hxi] at hil
           simp at hil
-        case _ => grind
-      case _ => grind
+        case _ => grind =>
+          instantiate only [= Vec.index_into_map]
+          cases #0d44
+      case _ => grind only
 
 theorem GlobalEnv.lookup_singleton_data_elim :
   lookup x [Global.data n z K ctors] = some (.defn y a t)
@@ -67,7 +69,7 @@ theorem GlobalEnv.lookup_singleton_elim : {g : Global} →
 | .defn .. => by
   intros h
   have _ := GlobalEnv.lookup_singleton_some_eq h
-  grind
+  grind only
 | .inst .. => by
   intros h
   rw[GlobalEnv.lookup_inst_none] at h
@@ -98,8 +100,8 @@ theorem lookup_erasure_ty_none : {g : Global} →
     case _ h2 => 
       obtain ⟨i, h2⟩ := h2
       have ⟨h3, h4⟩ := h2
-      grind
-    case _ h2 => grind
+      grind only [= Vec.index_into_map]
+    case _ h2 => grind only
 | .defn .. => by intros h; contradiction 
 | .inst .. | .odata .. | .octor .. | .openm  .. => by intros; simp[lookup]
 
