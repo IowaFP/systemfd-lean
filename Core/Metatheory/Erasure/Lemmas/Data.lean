@@ -86,11 +86,43 @@ theorem erasure_ctr_subst {ctors : Vec Constructor m} {σ : Subst Term} :
   induction ctors
   · simp[Constructor.subst]
     trivial
-  case _ m _ _ ih =>
+  case _ n ct ctl ih =>
     unfold Constructor.subst
     unfold Untyped.Constructor.subst
-    split <;> split <;> try grind only
+    split
+    grind only
+    case _ k _ _ _ _ _ q ts _ _ heq =>
+      split
+      grind only
+      case _ k' _ q' ts' _ _ heq' => 
+        have hk : n = k := by grind only
+        have hk' : n = k' := by grind only
+        subst hk
+        subst hk'
+        injection eq_of_heq heq with _ hd htl
+        injection eq_of_heq heq' with _ hd' htl'
+        -- rw[←hd, ←hd']
+        have hq : q = q' := by sorry
+        subst hq
+        have hts : ts' = ‖ts‖  := by sorry
+        rw[←htl, ←htl', hts]
+        generalize hlr : List.map su ts.list.reverse = r
+        have hs : 
+          List.map su ‖ts‖.list.reverse ++ ‖σ‖ = 
+          ‖r ++ σ‖ := by 
+            sorry
+        rw[Subst.subst_append_assoc]
+        rw[Subst.subst_append_assoc]
+        rw[hs]
+        let lem1 := erasure_ctr_subst 
+          (ctors := ctl) 
+          (σ := r ++ σ)
+        -- have hc : Vec.map Erasure.erase ctl = ‖ctl‖ := by rfl
+        apply lem1
     repeat sorry
+termination_by m
+decreasing_by
+  sorry
 
 --  TODO: use theorems in Subst for this.
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
