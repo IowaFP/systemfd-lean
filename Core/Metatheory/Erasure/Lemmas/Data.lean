@@ -80,10 +80,46 @@ theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern
     intros h
     apply erasure_pattern_match_full h
 
+theorem erasure_ctr_subst {ctors : Vec Constructor m} {σ : Subst Term} :
+    ‖Constructor.subst ctors ++ σ‖ =
+    Untyped.Constructor.subst ‖ctors‖ ++ ‖σ‖ := by
+  induction ctors
+  · simp[Constructor.subst]
+    trivial
+  case _ m _ _ ih =>
+    unfold instErasureVec
+    unfold Untyped.Constructor.subst
+    split
+    trivial
+    case _ _ m' _ k' ts' v' _ heq' =>
+      have hm : m' = m := by grind only
+      subst hm
+      cases heq'
+      sorry
+      -- split
+      -- trivial
+      -- case _  m _ _ _ _ _ k ts v _ heq =>
+      --   simp
+      --   congr 1
+      --   have hv := heq'
+      --   have hm : m' = m := by grind only
+      --   subst hm
+      --   have hv : v' = ‖v‖ := by sorry
+      --   simp[hv]
+      --   have ih := erasure_ctr_subst [] (ctors := v)
+      --   simp at ih
+      --   simp[ih]
+      --   trivial
+      --   unfold Erasure.erase
+      --   simp[instErasureList]
+-- termination_by m
+-- decreasing_by
+--   sorry
+
 --  TODO: use theorems in Subst for this.
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
   t2 = (bs i)[Constructor.subst_type ctors ++ LeanSubst.Subst.id Ty][Constructor.subst ctors ++ LeanSubst.Subst.id Term]
-  → ‖t2‖  = ‖bs i‖[Untyped.Constructor.subst (Lilac.Vec.map Constructor.erase ctors) ++ LeanSubst.Subst.id Untyped.Term] := by
+  → ‖t2‖  = ‖bs i‖[Untyped.Constructor.subst ‖ctors‖ ++ LeanSubst.Subst.id Untyped.Term] := by
   intro h
   rw[h]
   generalize hts : Constructor.subst ctors ++ Subst.id Term = ts
@@ -93,6 +129,5 @@ theorem erasure_data_subst {bs : Fun.Vec Term n} :
   rw[lem1, lem2]
   subst ts
   congr 1 
-  repeat sorry
-
+  apply erasure_ctr_subst
 

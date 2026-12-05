@@ -56,16 +56,7 @@ theorem erasure (wf : ⊢ G) :
 | .apptc_congr1 _ | .apptc_congr2 _ | .cast_congr _ => .refl
 | .allc_congr s => .refl 
 -- Maybe prove: type variable doesn't show up anywhere (easier?)
--- | openm_match {i : Nat} {ss : Fun.Vec Term m} :
---   Term.IsData .opn ss.to ctors ->
---   G[i]? = some (.inst x p b) ->
---   Pattern.Match ctors p ->
---   b' = b[Constructor.subst_type ctors ++ Ts2.list.reverse.map su ++ Ts1.list.reverse.map su ++ Subst.id Ty][Constructor.subst ctors ++ Subst.id Term] ->
---   Red G (openm! x Ts1 Ts2 ss) b'
--- | openm_congr {ts : Fun.Vec Term n} i :
---   Red G (ts i) (ts' i) ->
---   (∀ j ≠ i, ts j = ts' j) ->
---   Red G (openm! x Ts1 Ts2 ts) (openm! x Ts1 Ts2 ts')
+
 | @Red.match_congr G m ss' n ps bs ss i st a => by
     simp
     generalize hss : ‖ss i‖  = x
@@ -89,5 +80,16 @@ theorem erasure (wf : ⊢ G) :
   have hp' := erasure_pattern_match hp
   have hs' := erasure_data_subst hs 
   exact .step (.data_match hd' hp' hs')
+-- | openm_match {i : Nat} {ss : Fun.Vec Term m} :
+--   Term.IsData .opn ss.to ctors ->
+--   G[i]? = some (.inst x p b) ->
+--   Pattern.Match ctors p ->
+--   b' = b[Constructor.subst_type ctors ++ Ts2.list.reverse.map su ++ Ts1.list.reverse.map su ++ Subst.id Ty][Constructor.subst ctors ++ Subst.id Term] ->
+--   Red G (openm! x Ts1 Ts2 ss) b'
+-- | openm_congr {ts : Fun.Vec Term n} i :
+--   Red G (ts i) (ts' i) ->
+--   (∀ j ≠ i, ts j = ts' j) ->
+--   Red G (openm! x Ts1 Ts2 ts) (openm! x Ts1 Ts2 ts')
+| .open_match => sorry
 | _ => sorry
 
