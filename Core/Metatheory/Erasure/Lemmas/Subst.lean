@@ -235,33 +235,10 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
     congr 1
     simp[Subst.cons]
     funext n
-    split; split
-    grind only
-    sorry
-    sorry
-    -- apply erasure_sub_lift
-      -- induction t with
-      -- | var x => 
-      --   simp[LeanSubst.smap, Term.erase]
-      --   cases x with
-      --   | zero => simp[Untyped.Term.from_action]
-      --   | succ x => 
-      --     simp[LeanSubst.rmap]
-      --     split <;> simp
-      --     split <;> try simp
-      --     case _ _ _ heq => 
-      --       cases σ.act x
-      --       case _ => sorry
-      --       case _ => sorry
-      --       sorry
-      --     repeat sorry
-      -- simp[LeanSubst.smap, Subst.erase, Subst.cons]
-      -- generalize hs : (re 0 :: σ ∘ Ren.succ Term) = s
-      -- have ih := erasure_sub_tm s t
-      -- simp[LeanSubst.smap] at ih
-      -- simp[ih]
-
-      -- apply erasure_sub_tm_ren
+    cases n <;> try simp
+    case _ n' =>
+      cases σ.act n' <;> try simp
+      apply Term.erasure_rmap
   | .tbind .allc _ t => by
     simp[Subst.hcompose_ren]
     rw[←Untyped.Term.unit]
