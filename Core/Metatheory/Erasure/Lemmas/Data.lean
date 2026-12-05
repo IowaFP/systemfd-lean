@@ -87,34 +87,10 @@ theorem erasure_ctr_subst {ctors : Vec Constructor m} {σ : Subst Term} :
   · simp[Constructor.subst]
     trivial
   case _ m _ _ ih =>
-    unfold instErasureVec
+    unfold Constructor.subst
     unfold Untyped.Constructor.subst
-    split
-    trivial
-    case _ _ m' _ k' ts' v' _ heq' =>
-      have hm : m' = m := by grind only
-      subst hm
-      cases heq'
-      sorry
-      -- split
-      -- trivial
-      -- case _  m _ _ _ _ _ k ts v _ heq =>
-      --   simp
-      --   congr 1
-      --   have hv := heq'
-      --   have hm : m' = m := by grind only
-      --   subst hm
-      --   have hv : v' = ‖v‖ := by sorry
-      --   simp[hv]
-      --   have ih := erasure_ctr_subst [] (ctors := v)
-      --   simp at ih
-      --   simp[ih]
-      --   trivial
-      --   unfold Erasure.erase
-      --   simp[instErasureList]
--- termination_by m
--- decreasing_by
---   sorry
+    split <;> split <;> try grind only
+    repeat sorry
 
 --  TODO: use theorems in Subst for this.
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
