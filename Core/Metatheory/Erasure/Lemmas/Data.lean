@@ -1,6 +1,7 @@
 import Core.Metatheory.Erasure.Definition
 import Core.Reduction
 import Core.Untyped.Definition
+import Core.MetaTheory.Erasure.Lemmas.Subst
 
 open Lilac
 open LeanSubst
@@ -84,9 +85,14 @@ theorem erasure_data_subst {bs : Fun.Vec Term n} :
   t2 = (bs i)[Constructor.subst_type ctors ++ LeanSubst.Subst.id Ty][Constructor.subst ctors ++ LeanSubst.Subst.id Term]
   → ‖t2‖  = ‖bs i‖[Untyped.Constructor.subst (Lilac.Vec.map Constructor.erase ctors) ++ LeanSubst.Subst.id Untyped.Term] := by
   intro h
-  simp[h]
-  cases ctors
-  case _ =>
-    repeat sorry
-  case _ =>
-    repeat sorry
+  rw[h]
+  generalize hts : Constructor.subst ctors ++ Subst.id Term = ts
+  generalize htys : Constructor.subst_type ctors ++ Subst.id Ty = tys
+  let lem1 := erasure_smap ts ((bs i)[tys])
+  let lem2 := erasure_subst_ty tys (bs i)
+  rw[lem1, lem2]
+  subst ts
+  congr 1 
+  repeat sorry
+
+
