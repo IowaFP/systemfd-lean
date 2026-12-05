@@ -137,8 +137,7 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
 | .tbind .allc _ _ => by simp
 | .tbind .lamt _ t => by
   simp
-
-  sorry
+  apply Term.erasure_rmap
 | .cast _ _ t => Term.erasure_rmap (t := t)
 | .mtch  m n vm pmn vn => by
   simp
@@ -190,10 +189,13 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
     --       Ren.succ Untyped.Term)
     --   ⟦t⟧ := by sorry
 
+theorem erasure_ren_ty_succ {r : Ren Ty} : {t : Term} →
+  t⟨r⟩.erase = t.erase 
+| _ => sorry
+
 theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
   simp[LeanSubst.smap, Untyped.Term.from_action]
-
 
 -- theorem erasure_sub_lift {σ : Subst Term} : {b : Term} →
 --   ⟦b[re 0 :: +1σ]⟧ = ⟦b⟧[⟦σ.lift⟧]
@@ -226,6 +228,9 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
     simp[LeanSubst.smap]
     apply And.intro <;> apply erasure_smap
   | .ctor2 .apptc _ _ => by rfl
+  -- Very similar structure with
+  -- lamt and mtch, except
+  -- at the very end.
   | .lam a t => by
     simp
     let lem1 := erasure_smap (t := t) (σ := σ.lift)
@@ -244,9 +249,16 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
     rw[←Untyped.Term.unit]
     apply erasure_sub_unit ‖σ‖
   | .tbind .lamt _ t => by
-    simp[Subst.hcompose_ren]
-    cases t <;> try simp
-    repeat sorry
+    simp
+    have lem1 := erasure_smap (σ ◾Ren.succ Ty) t
+    simp at lem1
+    simp[lem1]
+    simp[LeanSubst.smap]
+    congr 1
+    simp
+    funext n
+    cases σ.act n <;> try simp
+    apply erasure_ren_ty_succ
   | .cast _ _ _ => by simp; apply erasure_smap
   | .mtch n m vn pnm vm => by
     simp[LeanSubst.smap]
@@ -256,7 +268,15 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
       apply erasure_smap σ (vn ⟨i, lt⟩)
     case _ =>
       funext k
-      sorry
+      generalize hs :
+        (0..(pnm k).bind ++ σ ∘ Ren.add Term (pnm k).bind) ◾ Subst.add Ty (pnm k).bind_type = σk
+      let lem1 := erasure_smap σk (vm k)
+      simp[LeanSubst.smap] at lem1
+      simp[lem1]
+      congr 1
+      simp
+      funext n
+      repeat sorry
 
 theorem erasure_su_cons : {t : Term} →
   ‖su t :: Subst.id Term‖ = su ‖t‖  :: Subst.id Untyped.Term
