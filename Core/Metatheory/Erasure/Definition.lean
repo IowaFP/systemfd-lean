@@ -139,3 +139,16 @@ theorem Action.erasure_su_simp : Erasure.erase (su t : Action Term) = su t.erase
 theorem Ren.erasure_simp : Erasure.erase r = Ren.erase r := rfl
 @[simp] 
 theorem Subst.erasure_simp : Erasure.erase s = Subst.erase s := rfl
+
+@[simp]
+theorem Constructor.erase_subst :
+  Erasure.erase (Constructor.subst ctors) =
+  Untyped.Constructor.subst (Erasure.erase ctors) := by
+    induction ctors <;> try simp[Erasure.erase]
+    trivial
+    case _ _ _ ih =>
+      split
+      simp
+      unfold Constructor.subst
+      simp[Erasure.erase] at ih
+      simp[List.map_append, ih]

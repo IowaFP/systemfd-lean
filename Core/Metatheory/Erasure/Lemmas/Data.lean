@@ -13,13 +13,7 @@ theorem Vec.erase_map_to {t3 : Fun.Vec Term m} :
   induction ↑t3 using Fun.Vec.induction <;> try simp
   case nil => 
     simp[Fun.Vec.nil]
-    conv =>
-      pattern (fun x => _)
-      ext x
-      tactic => 
-        change Term.erase (nomatch x) = Fin.elim0 x
-        exact Fin.elim0 x
-    rfl
+    trivial
   case cons t hd tl => 
     rw[←tl]
     simp[Fun.Vec.to, Fun.Vec.induction]
@@ -80,28 +74,67 @@ theorem erasure_pattern_match {ctors : Vec Constructor m} {ps : Fun.Vec (Pattern
     intros h
     apply erasure_pattern_match_full h
 
-theorem erasure_ctr_subst {ctors : Vec Constructor m} {σ : Subst Term} :
-    ‖Constructor.subst ctors ++ σ‖ =
-    Untyped.Constructor.subst ‖ctors‖ ++ ‖σ‖ := by
-  induction ctors
-  · simp[Constructor.subst]
-    trivial
-  case _ n ct ctl ih =>
-    unfold Constructor.subst
-    unfold Untyped.Constructor.subst
-    split
-    grind only
-    case _ k _ _ _ _ _ q ts _ _ heq =>
-      split
-      grind only
-      case _ k' _ q' ts' _ _ heq' => 
-        have hk : n = k := by grind only
-        have hk' : n = k' := by grind only
-        subst hk
-        subst hk'
-        injection eq_of_heq heq with _ hd htl
-        injection eq_of_heq heq' with _ hd' htl'
-        repeat sorry
+@[simp]
+theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
+  ‖l ++ σ‖  = ‖l‖ ++ ‖σ‖ := by 
+  induction l
+  trivial
+  case _ _ tail ih =>
+    simp[Subst.cons]
+    funext n
+    simp_all
+    split <;> split
+    -- TODO: maybe combine re + su cases somehow?
+    case _ _ heq =>
+      cases heq
+      simp
+    case _ k _ _ heq =>
+      have hs : re k = ‖(re k : Action Term)‖ := by rfl 
+      rw[hs, ←heq]
+      simp
+      simp[←ih]
+    case _ _ heq => 
+      cases heq
+      simp
+    case _ k _ _ heq =>
+      have hs : su k.erase = ‖su k‖ := by rfl 
+      rw[hs, ←heq]
+      simp
+      simp[←ih]
+
+-- theorem erasure_ctr_subst {ctors : Vec Constructor m} {σ : Subst Term} :
+--     ‖Constructor.subst ctors ++ σ‖ =
+--     Untyped.Constructor.subst ‖ctors‖ ++ ‖σ‖ := by
+--   induction ctors
+--   · simp[Constructor.subst]
+--     trivial
+--   case _ n ct ctl ih =>
+--     unfold Constructor.subst
+--     unfold Untyped.Constructor.subst
+--     split
+--     grind only
+--     case _ k _ _ _ _ _ q ts _ _ heq =>
+--       split
+--       grind only
+--       case _ k' _ q' ts' _ _ heq' => 
+--         have hk : n = k := by grind only
+--         have hk' : n = k' := by grind only
+--         subst hk
+--         subst hk'
+--         injection eq_of_heq heq with _ hd htl
+--         injection eq_of_heq heq' with _ hd' htl'
+--         have hq : q = q' := by 
+--           rw[hd] at hd'
+--           simp[Erasure.erase] at hd'
+--           grind only
+--         subst hq
+--         have hts : ts' = ‖ts‖  := by 
+--           rw[hd] at hd'
+--           simp[Erasure.erase] at hd'
+--           simp[Erasure.erase]
+--           grind only
+--         rw[←htl, ←htl', hts]
+--
 
 --  TODO: use theorems in Subst for this.
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
@@ -116,5 +149,10 @@ theorem erasure_data_subst {bs : Fun.Vec Term n} :
   rw[lem1, lem2]
   subst ts
   congr 1 
-  apply erasure_ctr_subst
+  have lem3 := Subst.erase_append (l := Constructor.subst ctors) (σ := Subst.id Term)
+  conv at lem3 =>
+    rhs
+    simp[Erasure.erase]
+  rw[←Constructor.erase_subst]
+  apply lem3
 

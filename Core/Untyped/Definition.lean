@@ -101,6 +101,7 @@ inductive Term.IsData : Vec Term m -> Vec Constructor m -> Prop where
   ⟨c, n, t3.to⟩ = ct ->
   Term.IsData (t::ts) (ct::cs)
 
+@[simp]
 def Constructor.subst : Vec Constructor m -> List (Action Term)
 | .nil => []
 | .cons ⟨_, _, ts⟩ v => Constructor.subst v ++ ts.list.reverse.map su
