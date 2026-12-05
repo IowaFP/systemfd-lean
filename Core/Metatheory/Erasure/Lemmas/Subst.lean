@@ -45,71 +45,6 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ‖b[σ]‖ = ‖b‖
 theorem erasure_subst_ty_su (b : Term) (t : Ty):
   ‖b[su t ::+0σ]‖ = ‖b‖  := by apply erasure_subst_ty
 
--- theorem erasure_prj_fvs :
---     sorry
-
--- TODO: add back notation in LHS.
--- theorem erasure_rmap_lam {r : Ren Term} : {t : Term} →
---   (t⟨0 :: r ∘ Ren.succ Term⟩).erase = ⟦t⟧⟨0 :: Ren.erase r ∘ Ren.succ
---   Untyped.Term⟩
--- | #x => rfl
--- | d#x => rfl
--- | .ctor0 .. => rfl
--- | .ctor1 v t =>
---   match v with
---   | .prj _ => erasure_rmap_lam (t := t)
---   | .appt a => by 
---     -- rw[←Term.erase]
---     simp[erasure_rmap_lam]
---     rfl
--- | λ[a'] t => by 
---   simp
---   repeat sorry
--- | _ => sorry
-
---  .lam _ t => by 
---   cases t with
---   | var x => rfl
---   | defn x => rfl
---   | ctor0 => rfl
---   | ctor1 v _ =>
---     cases v with
---     | prj => 
---       simp[rmap]
---       -- TODO: need to show 0 is free!
---       sorry
---     | appt  => 
---       -- TODO: need to show 0 is free!
---       simp
---       sorry
---   | _ => sorry
-
-  -- TODO: show that 0 is free in b 
-  -- (substitution has no var)
-  -- See Apoorv lemma + erasure on substitution.
-  -- Need to generalize to arbitrary number of typed lambdas AND patterns.
-  -- Something similar to prove strengthening.
-  -- Look at Core.Ty.FreeVars
-  -- FV.var_not_in_one_more -> use this generalization
-
-
-
--- @[simp]
--- theorem Term.erasure_re_lift {σ : Ren Term} {t : Term} :
---   t[σ.lift].erase = ⟦t⟧[⟦σ.lift⟧] := by sorry
-
--- @[simp]
--- theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
---   ⟦t⟨r⟩⟧ = ⟦t⟧.rmap (Ren.erase r) := by
---     intro t
---     induction t generalizing r
---     case lam _ t ih =>
---       have lem1 := ih (r := r.lift)
---       simp at lem1
---       simp[lem1]
---       rfl
---     repeat sorry
-
 @[simp]
 theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   ‖t⟨r⟩‖ = ‖t‖.rmap (Ren.erase r)
@@ -146,15 +81,16 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   funext
   apply Term.erasure_rmap
   funext k
-  generalize he : (pmn k).bind = e
-  -- TODO: probably need helper lemma here
-  by_cases h0e : 0 < e
-  · simp[Ren.range_lt_cons (h := h0e)]
-
+  let lem1 := erasure_rmap (r := 0..(pmn k).bind ++ r ∘ Ren.add Term (pmn k).bind) (t := vn k)
+  simp at lem1
+  simp[lem1]
+  let lem2 := erasure_rmap (r := (0..(pmn k).bind ++ r ∘ Ren.add Term (pmn k).bind)) (t := vn k)
+  simp at lem2
+  induction (pmn k).bind
+  simp
+  case _ _ ih => 
+    simp
     sorry
-  · simp at h0e
-    simp[h0e]
-    apply Term.erasure_rmap
 
 -- theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
 --   ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by
