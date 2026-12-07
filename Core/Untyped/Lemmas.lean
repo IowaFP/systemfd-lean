@@ -23,20 +23,41 @@ theorem lookup_append_weaken_right :
       simp [Untyped.lookup] at h
       exact ih h
 
-theorem lookup_singleton_elim :
+theorem GlobalEnv.lookup_singleton_some_eq :
+  lookup x1 [.defn y t1] = some (.defn x2 t2)
+  → x1 = y ∧ x1 = x2 ∧ t1 = t2 := by
+  unfold lookup
+  intros h
+  split at h
+  grind only [= Option.pure_apply]
+  contradiction
+
+theorem lookup_singleton_elim : {g : Global} →
   Untyped.lookup x [g] = some (.defn y t)
   → x = y
-  := by 
+| .defn .. => by
   intros h
-  unfold Untyped.lookup at h
-  split at h
+  have _ := GlobalEnv.lookup_singleton_some_eq h
+  grind only
+| .inst .. => by
+  intros h
+  simp[lookup] at h
+| .erased => by
+  intros h
+  unfold lookup at h
   contradiction
-  case _ => sorry
-  case _ => sorry
 
 theorem lookup_elim_left (G : List Untyped.Global) :
   Untyped.lookup x G' = none
   → Untyped.lookup x (G'++G) = Untyped.lookup x G
   := by
     intros h
-    sorry
+    induction G' <;> try simp
+    case _ hd _ ih =>
+      cases hd <;> try simp[ih h]
+      case _ y t =>
+        simp[lookup]
+        split
+        sorry
+        sorry
+        
