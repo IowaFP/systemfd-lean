@@ -44,6 +44,10 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ‖b[σ]‖ = ‖b‖
 theorem erasure_subst_ty_su (b : Term) (t : Ty):
   ‖b[su t ::+0σ]‖ = ‖b‖  := by apply erasure_subst_ty
 
+theorem Term.erasure_ren_lift {r : Ren Term} {p : Fun.Vec (Pattern m)
+n} (i : Fin n) :
+  ‖r.lift (p i).bind‖  = ‖r‖.lift (‖p‖ i).bind:= by sorry
+
 @[simp]
 theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   ‖t⟨r⟩‖ = ‖t‖.rmap (Ren.erase r)
@@ -82,15 +86,14 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   funext k
   generalize hr1 :
     0..(pmn k).bind ++ r ∘ Ren.add Term (pmn k).bind = r1
-  have lem1 := Term.erasure_rmap (r := r1) (t := (vn k))
+  let lem1 := erasure_rmap (t := vn k) (r := r1)
   simp at lem1
   simp[lem1]
+  congr 1
   subst r1
-  induction (pmn k).bind
-  simp
-  case _ _ ih =>
-    simp
-    sorry
+  let lem2 := Term.erasure_ren_lift (r := r) (p := pmn) k
+  simp[Erasure.erase] at lem2
+  apply lem2
 
 theorem erasure_ren_ty {r : Ren Ty} : {t : Term} →
   t⟨r⟩.erase = t.erase
