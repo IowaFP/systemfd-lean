@@ -44,9 +44,47 @@ theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ‖b[σ]‖ = ‖b‖
 theorem erasure_subst_ty_su (b : Term) (t : Ty):
   ‖b[su t ::+0σ]‖ = ‖b‖  := by apply erasure_subst_ty
 
+@[simp]
+theorem Term.erasure_ren_append {r : Ren Term}:
+  ‖n :: r‖ = n :: ‖r‖ := by simp[Ren.erase, Ren.cons]
+
+theorem Term.erasure_ren_cons {r : Ren Term} : {ℓ : List Nat}  →
+  ‖ℓ ++ r‖ = ℓ ++ ‖r‖
+| .nil => by simp
+| .cons h tl => by
+  generalize hs : tl ++ ‖r‖ = s
+  let lem1 := Term.erasure_ren_cons (ℓ := tl) (r := r) 
+  let lem2 := Term.erasure_ren_append (n := h) (r := tl ++ r) 
+  simp at lem1
+  simp at lem2
+  simp[Ren.append_cons, ←lem1, lem2]
+
+theorem Term.erasure_ren_compose {r1 r2 : Ren Term}:
+  ‖r1 ∘ r2‖  = ‖r1‖ ∘ ‖r2‖ := by simp[Ren.erase, Ren.compose]
+
+theorem Pattern.erasure_bind {p : Fun.Vec (Pattern m) n} :
+  (‖p‖ i).bind  = (p i).bind := by
+  cases p i <;> cases ‖p‖ i
+  simp[Pattern.bind, Untyped.Pattern.bind]
+  sorry
+  -- unfold Erasure.erase
+  -- unfold instErasureVec_1
+  -- unfold Pattern.bind
+  -- induction n
+  -- apply Fin.elim0 i
+  -- case _ ih =>
+  --   sorry
+
 theorem Term.erasure_ren_lift {r : Ren Term} {p : Fun.Vec (Pattern m)
 n} (i : Fin n) :
-  ‖r.lift (p i).bind‖  = ‖r‖.lift (‖p‖ i).bind:= by sorry
+  ‖r.lift (p i).bind‖  = ‖r‖.lift (‖p‖ i).bind:= by
+  simp
+  let lem1 := Term.erasure_ren_cons (ℓ := 0..(p i).bind) (r := r ∘ Ren.add Term (p i).bind)
+  let lem2 := Term.erasure_ren_compose (r1 := r) (r2 := Ren.add Term (p i).bind)
+  simp at lem1
+  simp at lem2
+  simp[lem1, lem2, Pattern.erasure_bind]
+  congr 2
 
 @[simp]
 theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
@@ -95,6 +133,15 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   simp[Erasure.erase] at lem2
   apply lem2
 
+theorem Pattern.erasure_ren_ty 
+  {p : Fun.Vec (Pattern m) n} {k : Fin n} {r : Ren Ty}:
+  ‖(p k)⟨r⟩‖ = ‖p k‖ := by
+  induction p k
+  simp
+  case _ ih =>
+    simp
+    sorry
+
 theorem erasure_ren_ty {r : Ren Ty} : {t : Term} →
   t⟨r⟩.erase = t.erase
 | #x | d#x | .ctor0 _ => rfl
@@ -117,10 +164,10 @@ theorem erasure_ren_ty {r : Ren Ty} : {t : Term} →
   apply And.intro
   funext <;> apply erasure_ren_ty
   apply And.intro
-  · funext n
-    congr 2
-    repeat sorry
-  sorry
+  · funext k
+    apply Pattern.erasure_ren_ty (p := pnm) (k := k) (r := r)
+  · funext k
+    apply erasure_ren_ty
 
 theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
