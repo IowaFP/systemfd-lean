@@ -12,13 +12,13 @@ open LeanSubst
 namespace Core
 
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
-  ‖pmn.smap σ‖ = ‖pmn‖ 
+  ‖pmn.smap σ‖ = ‖pmn‖
 | 0, .nil => by rfl
 | n + 1, .cons _ _ => by
   simp
   apply Pattern.erasure_subst
 
-theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ‖b[σ]‖ = ‖b‖ 
+theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ‖b[σ]‖ = ‖b‖
 | #x | d#x | .ctor0 _ => by rfl
 | .spctor v s v1 v2 ts => by
   simp [Term.erase]; funext;
@@ -80,52 +80,20 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   funext
   apply Term.erasure_rmap
   funext k
-  let lem1 := erasure_rmap (r := 0..(pmn k).bind ++ r ∘ Ren.add Term (pmn k).bind) (t := vn k)
+  generalize hr1 :
+    0..(pmn k).bind ++ r ∘ Ren.add Term (pmn k).bind = r1
+  have lem1 := Term.erasure_rmap (r := r1) (t := (vn k))
   simp at lem1
   simp[lem1]
-  let lem2 := erasure_rmap (r := (0..(pmn k).bind ++ r ∘ Ren.add Term (pmn k).bind)) (t := vn k)
-  simp at lem2
+  subst r1
   induction (pmn k).bind
   simp
-  case _ _ ih => 
+  case _ _ ih =>
     simp
     sorry
 
--- theorem erasure_subst_ren {σ : Subst Term} {r : Ren Term}:
---   ⟦σ ∘ r⟧ = ⟦σ⟧ ∘ ⟦r⟧ := by
---   simp[Subst.compose_ren_right]
---   funext x
---   cases σ.act x
---   case _ t => simp[Ren.erase]
---   case _ t => simp[LeanSubst.rmap]
-
--- TODO: need a way to keep track when a new variable
--- is *used* for terms vs types!
---
--- theorem erasure_sub_tm_ren {σ : Subst Term} {t : Term} :
---     ⟦t⟧[⟦re 0 :: σ ∘ Ren.succ Term⟧] =
---     ⟦t⟧[re 0 :: ⟦σ⟧ ∘ Ren.succ Untyped.Term] := by
---     generalize hs : re 0 :: σ ∘ Ren.succ Term = s
---     cases t <;> try simp[LeanSubst.smap] <;> try trivial
---     case _ a =>
---       split
---       case _ => 
---
---         sorry
---       case _ => sorry
---     repeat sorry
-    -- Untyped.Term.smap
-    --   (re 0 ::
-    --     {
-    --         inner := fun n =>
-    --           match σ.inner n with
-    --           | re n => re n
-    --           | su t => su ⟦t⟧ } ∘
-    --       Ren.succ Untyped.Term)
-    --   ⟦t⟧ := by sorry
-
 theorem erasure_ren_ty_succ {r : Ren Ty} : {t : Term} →
-  t⟨r⟩.erase = t.erase 
+  t⟨r⟩.erase = t.erase
 | _ => sorry
 
 theorem erasure_sub_unit (σ : Subst Untyped.Term) :
@@ -139,21 +107,31 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
 --   sorry
 -- | _ => sorry
 
+
+theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : (t : Term) →
+  ‖t[σ ◾ τ]‖ = ‖t[σ]‖ := by
+  sorry
+-- | #x => by
+--   simp
+
+--   sorry`
+-- | _ => sorry
+
 -- set_option pp.notation false
 theorem erasure_smap (σ : Subst Term) (t : Term) :
-  ‖t[σ]‖ = ‖t‖[‖σ‖]   := 
+  ‖t[σ]‖ = ‖t‖[‖σ‖]   :=
   match t with
   | #_ => by
     simp[LeanSubst.smap, Subst.act, SubstAction.act]
     split
     case _ heq => rw[heq]; trivial
     case _ heq => rw[heq]; trivial
-  | d#_ | .ctor0 _ => by rfl 
+  | d#_ | .ctor0 _ => by rfl
   | .spctor _ _ _ _ vn => by
     simp[LeanSubst.smap]
     funext n
     apply erasure_smap σ (vn n)
-  | .ctor1 (.appt _) t => by 
+  | .ctor1 (.appt _) t => by
     simp[LeanSubst.smap]
     apply And.intro
     case _ => apply erasure_smap
@@ -198,19 +176,30 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
   | .mtch n m vn pnm vm => by
     simp[LeanSubst.smap]
     apply And.intro
-    case _ => 
-      funext ⟨i, lt⟩ 
+    case _ =>
+      funext ⟨i, lt⟩
       apply erasure_smap σ (vn ⟨i, lt⟩)
     case _ =>
       funext k
-      generalize hs :
-        (0..(pnm k).bind ++ σ ∘ Ren.add Term (pnm k).bind) ◾ Subst.add Ty (pnm k).bind_type = σk
-      let lem1 := erasure_smap σk (vm k)
+      generalize hms :
+        (0..(pnm k).bind ++ σ ∘ Ren.add Term (pnm k).bind) = σk
+      generalize hts :
+        Subst.add Ty (pnm k).bind_type = τk
+      let lem1 := erasure_hcompose (σ := σk) (τ := τk) (t := (vm k))
       simp[LeanSubst.smap] at lem1
-      simp[lem1]
-      congr 1
-      simp
-      funext n
+      rw[lem1]
+      let lem2 := erasure_smap (σ := σk) (t := (vm k))
+      simp[LeanSubst.smap] at lem2
+      rw[lem2]
+      repeat sorry
+      -- generalize hs :
+      --   (0..(pnm k).bind ++ σ ∘ Ren.add Term (pnm k).bind) ◾ Subst.add Ty (pnm k).bind_type = σk
+      -- let lem1 := erasure_smap σk (vm k)
+      -- simp[LeanSubst.smap] at lem1
+      -- simp[lem1]
+      -- congr 1
+      -- simp
+      -- funext n
       repeat sorry
 
 theorem erasure_su_cons : {t : Term} →
@@ -220,9 +209,9 @@ theorem erasure_su_cons : {t : Term} →
   funext n
   split
   case _ => grind only
-  case _ t heq => 
+  case _ t heq =>
     cases t <;> try grind
-    case var _ => 
+    case var _ =>
       rw[Term.erase]
       grind only
 | d#x => by
@@ -248,15 +237,15 @@ theorem erasure_su_cons : {t : Term} →
   case _ _ t heq =>
     rw[←Action.erasure_su_simp, ←heq]
     split <;> simp
-| .lam b .. => by 
+| .lam b .. => by
   simp[Subst.cons]
   funext n
   repeat split <;> try grind only
-  case _ _ _ _ heq  => 
+  case _ _ _ _ heq  =>
     split at heq
     simp[←Action.erasure_su_simp, ←heq]
     contradiction
-| .ctor1 .. | .ctor2 .. | .tbind .. => by 
+| .ctor1 .. | .ctor2 .. | .tbind .. => by
   try simp[Subst.cons]
   funext n
   repeat split <;> grind only
@@ -267,8 +256,6 @@ theorem erasure_su_cons : {t : Term} →
 
 theorem erasure_sub_tm_su (b : Term) :
   ‖b[su t :: Subst.id Term]‖
-  = ‖b‖[su ‖t‖  :: Subst.id Untyped.Term] := by 
+  = ‖b‖[su ‖t‖  :: Subst.id Untyped.Term] := by
     rw[erasure_smap (su t :: Subst.id Term) b]
     rw[erasure_su_cons]
-
-
