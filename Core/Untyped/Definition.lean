@@ -60,7 +60,9 @@ def Term.smap (σ : Subst Term) : Term -> Term
 | app t1 t2 => app (smap σ t1) (smap σ t2)
 | lam t => lam (smap σ.lift t)
 | lamt t => lamt (smap σ t)
-| mtch m n t1 t2 t3 => mtch m n (smap σ <$> t1) t2 (smap σ <$> t3)
+| mtch m n t1 t2 t3 =>
+  let t3' := λ i => smap ((σ.lift (t2 i).bind)) (t3 i)
+  mtch m n (smap σ <$> t1) t2 t3'
 
 instance : SubstMap Term Term where
   smap := Term.smap
