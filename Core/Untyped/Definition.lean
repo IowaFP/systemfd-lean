@@ -8,6 +8,10 @@ namespace Untyped
 -- TODO: maybe turn into concrete record type
 abbrev Pattern m := Vec (String × Nat × Nat) m
 
+def Pattern.bind : Pattern m -> Nat
+| .nil => 0
+| .cons ⟨_, _, n⟩ tl => n + Pattern.bind tl
+
 inductive Term : Type where
 | var : Nat -> Term
 | defn : String -> Term
@@ -43,7 +47,7 @@ def Term.rmap (r : Ren Term) : Term -> Term
 | app f t => app (rmap r f) (rmap r t)
 | lam t => lam (rmap r.lift t)
 | lamt t => lamt (rmap r t)
-| mtch m n t1 t2 t3 => mtch m n (rmap r <$> t1) t2  (rmap r <$> t3)
+| mtch m n t1 t2 t3 => mtch m n (rmap r <$> t1) t2 (λ i => rmap (r.lift (t2 i).bind) (t3 i))
 
 instance : RenMap Term Term where
   rmap := Term.rmap
