@@ -92,9 +92,32 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
     simp
     sorry
 
-theorem erasure_ren_ty_succ {r : Ren Ty} : {t : Term} →
+theorem erasure_ren_ty {r : Ren Ty} : {t : Term} →
   t⟨r⟩.erase = t.erase
-| _ => sorry
+| #x | d#x | .ctor0 _ => rfl
+| .ctor1 (.prj _) _ | .ctor1 (.appt _ ) _ => by
+  simp
+  apply erasure_ren_ty
+| .ctor2 .app .. => by
+  simp
+  apply And.intro <;> apply erasure_ren_ty
+| .ctor2 .apptc .. => by simp
+| .spctor .. => by
+  simp
+  funext <;> apply erasure_ren_ty
+| .tbind .allc .. => by simp
+| .tbind .lamt .. | .lam x t | .cast .. => by
+  simp
+  apply erasure_ren_ty
+| .mtch m n vm pnm vn => by
+  simp
+  apply And.intro
+  funext <;> apply erasure_ren_ty
+  apply And.intro
+  · funext n
+    congr 2
+    repeat sorry
+  sorry
 
 theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
@@ -171,7 +194,7 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
     simp
     funext n
     cases σ.act n <;> try simp
-    apply erasure_ren_ty_succ
+    apply erasure_ren_ty
   | .cast _ _ _ => by simp; apply erasure_smap
   | .mtch n m vn pnm vm => by
     simp[LeanSubst.smap]
