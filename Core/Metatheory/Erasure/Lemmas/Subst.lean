@@ -64,9 +64,11 @@ theorem Term.erasure_ren_compose {r1 r2 : Ren Term}:
 
 theorem Pattern.erasure_bind {p : Fun.Vec (Pattern m) n} :
   (‖p‖ i).bind  = (p i).bind := by
-  cases p i <;> cases ‖p‖ i
-  simp[Pattern.bind, Untyped.Pattern.bind]
-  sorry
+  induction p i <;> cases ‖p‖ i <;> simp[Pattern.bind, Untyped.Pattern.bind]
+  case _ ih _ _ => 
+     
+       
+    sorry
   -- unfold Erasure.erase
   -- unfold instErasureVec_1
   -- unfold Pattern.bind
@@ -180,10 +182,37 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
 --   sorry
 -- | _ => sorry
 
+theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
+  ‖t[σ ◾ r]‖ = ‖t[σ]‖
+| _ => sorry
 
-theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : (t : Term) →
-  ‖t[σ ◾ τ]‖ = ‖t[σ]‖ := by
+theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
+  ‖t[σ ◾ τ]‖ = ‖t[σ]‖
+| #x => by 
+  simp
+  have lem1 := erasure_subst_ty (b := σ.act x)
+  simp at lem1
+  simp[lem1]
+| d#x | .ctor0 .. => by simp
+| .spctor .. => by
+  simp
+  funext n
+  apply erasure_hcompose
+| .ctor1 v _ => by
+  simp
+  cases v <;> simp <;> apply erasure_hcompose
+| .ctor2 .app t1 t2 => by
+  simp
+  apply And.intro
+  iterate 2 apply erasure_hcompose
+| .ctor2 .apptc t1 t2 => by simp
+| .tbind .lamt _ _ => by
+  simp
+  let lem2 := erasure_hcompose_ren (r := Ren.succ Ty)
+  simp at lem2
+  simp[lem2]
   sorry
+| _ => sorry
 -- | #x => by
 --   simp
 
