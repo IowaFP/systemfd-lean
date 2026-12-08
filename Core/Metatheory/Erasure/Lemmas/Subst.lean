@@ -221,7 +221,11 @@ theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   apply lem1
 | .tbind .lamt _ t => by
   simp
-  sorry
+  let lem1 := erasure_hcompose_ren (r ∘ Ren.succ Ty) σ (t := t)
+  let lem2 := erasure_hcompose_ren (Ren.succ Ty) σ (t := t)
+  simp at lem1
+  simp at lem2
+  simp[lem1, lem2]
 | .tbind .allc _ _ => by simp
 | .cast .. => by simp; apply erasure_hcompose_ren
 | .mtch n m vm pmn vn => by
