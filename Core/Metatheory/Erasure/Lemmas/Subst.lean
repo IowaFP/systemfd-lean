@@ -184,7 +184,19 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
 
 theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   ‖t[σ ◾ r]‖ = ‖t[σ]‖
+| #x => by 
+  simp
+  have lem1 := erasure_ren_ty (t := σ.act x) (r := r)
+  simp at lem1
+  simp[lem1]
+| d#x | .ctor0 .. => by simp
+| .spctor .. => by
+  simp
+  funext n
+  apply erasure_hcompose_ren
 | _ => sorry
+
+#check Subst.hcomp_distr_ren_right
 
 theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   ‖t[σ ◾ τ]‖ = ‖t[σ]‖
@@ -211,6 +223,7 @@ theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   let lem2 := erasure_hcompose_ren (r := Ren.succ Ty)
   simp at lem2
   simp[lem2]
+  -- rw[←Subst.hcomp_distr_ren_right (σ := σ) (τ := τ) (r := Ren.succ Ty)]
   sorry
 | _ => sorry
 -- | #x => by
