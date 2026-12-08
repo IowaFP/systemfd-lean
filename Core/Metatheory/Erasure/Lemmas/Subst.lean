@@ -202,11 +202,35 @@ theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   simp at lem1
   simp[lem1]
 | d#x | .ctor0 .. => by simp
+| .ctor1 v _ => by
+  simp
+  cases v <;> simp <;> apply erasure_hcompose_ren
+| .ctor2 .app t1 t2 => by
+  simp
+  apply And.intro
+  iterate 2 apply erasure_hcompose_ren
 | .spctor .. => by
   simp
   funext n
   apply erasure_hcompose_ren
-| _ => sorry
+| .ctor2 .apptc t1 t2 => by simp
+| .lam _ t => by 
+  simp
+  let lem1 := erasure_hcompose_ren (t := t) (σ := σ.lift)
+  simp at lem1
+  apply lem1
+| .tbind .lamt _ t => by
+  simp
+  sorry
+| .tbind .allc _ _ => by simp
+| .cast .. => by simp; apply erasure_hcompose_ren
+| .mtch n m vm pmn vn => by
+  simp 
+  apply And.intro
+  · funext
+    apply erasure_hcompose_ren
+  · funext k
+    sorry
 
 theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   ‖t[σ ◾ τ]‖ = ‖t[σ]‖
@@ -228,9 +252,11 @@ theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   apply And.intro
   iterate 2 apply erasure_hcompose
 | .ctor2 .apptc t1 t2 => by simp
-| .lam .. => by 
+| .lam _ t => by 
   simp
-  sorry
+  let lem1 := erasure_hcompose (t := t) (σ := σ.lift)
+  simp at lem1
+  apply lem1
 | .tbind .lamt _ t => by
   simp
   let lem1 := erasure_hcompose (t := t) (τ := τ ∘ Ren.succ Ty) σ
