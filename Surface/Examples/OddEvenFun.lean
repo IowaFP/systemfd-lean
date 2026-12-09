@@ -43,7 +43,7 @@ def benv_ord : GlobalEnv := [
   -- data Zero
   .data (n := 0) "Zero" ★ #(),
 
-  ] ++ Surface.Examples.Maybe.mbenv
+  ]
 
 #eval benv_ord
 #eval  Translation.translate_SI benv_ord

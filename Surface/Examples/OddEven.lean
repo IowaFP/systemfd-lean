@@ -4,8 +4,6 @@ import Surface.Term
 import Translation.Global
 import Translation.Term
 import Surface.Examples.Common
-import Surface.Examples.Boolean
-import Surface.Examples.Maybe
 
 namespace Surface.Examples.OddEven
 
@@ -27,7 +25,7 @@ def benv_ord : GlobalEnv := [
   -- data Zero
   .data (n := 0) "Zero" ★ #(),
 
-  ] ++ Surface.Examples.Maybe.mbenv
+  ]
 
 #eval benv_ord
 #eval  Translation.translate_SI benv_ord
