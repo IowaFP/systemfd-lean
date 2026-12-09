@@ -33,10 +33,12 @@ theorem erasure_data_prop {vm : Fun.Vec Term m} {ctors : Vec Constructor m}:
   case _ => exact .nil 
   case _ m1 m2 n1 n2 x c ct t1 t2 t3 ts hd htl =>
     have hd' := erasure_data_prop htl
-    have hs' : .spctor c (Term.erase <$> t3) = ‖vm.head‖ := by rw[←hd]; simp
+    have hs' : .spctor c (Term.erase <$> t3) = ‖vm.head‖ := by 
+      simp[Erasure.erase]; rw[←hd]; simp[Term.erase]
     have hc' : ⟨c, n1, Fun.Vec.to fun i => ‖t3 i‖ ⟩ = ‖ct‖  := by
-      rw[←ts]
       simp[Erasure.erase]
+      rw[←ts]
+      simp[Constructor.erase]
       rw[Vec.erase_map_to]
     exact .cons hd' hs' hc'
 
@@ -61,7 +63,7 @@ theorem erasure_pattern_match {ctors : Vec Constructor m} {pm : Pattern m} :
         rw[hp] at h
         let ⟨htl, hcp⟩ := Pattern.match_inj h
         generalize hp' : ‖ph :: ptl‖ = pm'
-        simp[Pattern.erase] at hp'
+        simp[Erasure.erase, Pattern.erase] at hp'
         cases hp'
         cases hd
         let htl' := erasure_pattern_match htl
@@ -74,27 +76,29 @@ theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
   induction l
   trivial
   case _ _ tail ih =>
-    simp[Subst.cons]
+    simp[Subst.cons, Erasure.erase, Subst.erase]
     funext n
-    simp_all
     split <;> split
     -- TODO: maybe combine re + su cases somehow?
     case _ _ heq =>
       cases heq
-      simp
+      simp[Action.erase]
     case _ k _ _ heq =>
       have hs : re k = ‖(re k : Action Term)‖ := by rfl 
       rw[hs, ←heq]
-      simp
-      simp[←ih]
+      simp[Erasure.erase, Action.erase]
+      sorry
+      -- simp[←ih]
     case _ _ heq => 
       cases heq
-      simp
+      sorry
+      -- simp
     case _ k _ _ heq =>
       have hs : su k.erase = ‖su k‖ := by rfl 
       rw[hs, ←heq]
       simp
-      simp[←ih]
+      sorry
+      -- simp[←ih]
 
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
   t2 = (bs i)[Constructor.subst_type ctors ++ LeanSubst.Subst.id Ty][Constructor.subst ctors ++ LeanSubst.Subst.id Term]

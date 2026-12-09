@@ -51,7 +51,6 @@ theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   · funext
     apply erasure_hcompose_ren
   · funext k
-
     sorry
 
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
@@ -185,16 +184,12 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
     simp[Term.erase]
     apply erasure_sub_unit ‖σ‖
   | .tbind .lamt _ t => by
-    simp[Erasure.erase, Term.erase, Subst.erase]
-    have lem1 := erasure_smap (σ ◾Ren.succ Ty) t
+    simp[Erasure.erase, Term.erase]
+    congr 1
+    have lem1 := erasure_hcompose_ren (Ren.succ _) σ (t := t)
     simp at lem1
     simp[lem1]
-    simp[LeanSubst.smap]
-    congr 1
-    simp
-    funext n
-    cases σ.act n <;> try simp
-    apply erasure_ren_ty
+    apply erasure_smap
   | .cast _ _ _ => by simp; apply erasure_smap
   | .mtch n m vn pnm vm => by
     simp[LeanSubst.smap, Term.erase]
