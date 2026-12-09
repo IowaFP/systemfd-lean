@@ -172,7 +172,7 @@ theorem lookup_erasure (wf : ⊢ G) :
   case _ h3 => 
     let ⟨h3l, h3r⟩ := h3; clear h3
     rw[erasure_lst_app, erasure_lst_single]
-    rw[Untyped.lookup_elim_left ‖ts‖  (lookup_erasure_singleton_none h3l)]
+    rw[Untyped.lookup_append_weaken_left ‖ts‖  (lookup_erasure_singleton_none h3l)]
     rw[←lookup_erasure (wf_weaken wf) h3r]
 
 -- TODO: avoid cases by matching on *G*,

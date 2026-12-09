@@ -96,41 +96,6 @@ theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
       simp
       simp[←ih]
 
--- theorem erasure_ctr_subst {ctors : Vec Constructor m} {σ : Subst Term} :
---     ‖Constructor.subst ctors ++ σ‖ =
---     Untyped.Constructor.subst ‖ctors‖ ++ ‖σ‖ := by
---   induction ctors
---   · simp[Constructor.subst]
---     trivial
---   case _ n ct ctl ih =>
---     unfold Constructor.subst
---     unfold Untyped.Constructor.subst
---     split
---     grind only
---     case _ k _ _ _ _ _ q ts _ _ heq =>
---       split
---       grind only
---       case _ k' _ q' ts' _ _ heq' => 
---         have hk : n = k := by grind only
---         have hk' : n = k' := by grind only
---         subst hk
---         subst hk'
---         injection eq_of_heq heq with _ hd htl
---         injection eq_of_heq heq' with _ hd' htl'
---         have hq : q = q' := by 
---           rw[hd] at hd'
---           simp[Erasure.erase] at hd'
---           grind only
---         subst hq
---         have hts : ts' = ‖ts‖  := by 
---           rw[hd] at hd'
---           simp[Erasure.erase] at hd'
---           simp[Erasure.erase]
---           grind only
---         rw[←htl, ←htl', hts]
---
-
---  TODO: use theorems in Subst for this.
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
   t2 = (bs i)[Constructor.subst_type ctors ++ LeanSubst.Subst.id Ty][Constructor.subst ctors ++ LeanSubst.Subst.id Term]
   → ‖t2‖  = ‖bs i‖[Untyped.Constructor.subst ‖ctors‖ ++ Subst.id Untyped.Term] := by

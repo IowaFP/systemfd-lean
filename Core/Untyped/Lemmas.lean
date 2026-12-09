@@ -47,7 +47,7 @@ theorem lookup_singleton_elim : {g : Global} →
   unfold lookup at h
   contradiction
 
-theorem lookup_elim_left (G : List Untyped.Global) :
+theorem lookup_append_weaken_left (G : List Untyped.Global) :
   Untyped.lookup x G' = none
   → Untyped.lookup x (G'++G) = Untyped.lookup x G
   := by
