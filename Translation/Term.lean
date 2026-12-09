@@ -180,12 +180,12 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
       return ⟨t, τ, by replace h := Core.Synth.synth_coercion_term_sound h; apply h⟩
     | none =>
 
-      let eGraph <- Option.toTM "synth_term' egraph" $ Core.Synth.EqGraph.process_tyenv G sorry Δ Γ
-      let ⟨τ_rep, _, c, cj⟩ <- Option.toTM ("synth_term' rep_view" ++ Std.Format.line
-            ++ "τ: " ++ τ.repr max_prec ++ Std.Format.line
-            ++ "Γ: " ++ Γ.repr max_prec ++ Std.Format.line
-            ++ "egraph:" ++ repr eGraph)
-          $ Core.Ppcc.EqGraph.get_rep_view_or_same sorry eGraph τ
+      -- let eGraph <- Option.toTM "synth_term' egraph" $ Core.Synth.EqGraph.process_tyenv G sorry Δ Γ
+      -- let ⟨τ_rep, _, c, cj⟩ <- Option.toTM ("synth_term' rep_view" ++ Std.Format.line
+      --       ++ "τ: " ++ τ.repr max_prec ++ Std.Format.line
+      --       ++ "Γ: " ++ Γ.repr max_prec ++ Std.Format.line
+      --       ++ "egraph:" ++ repr eGraph)
+      --     $ Core.Ppcc.EqGraph.get_rep_view_or_same sorry eGraph τ
 
       -- let Ts'' : Vec ((T1 : Core.Ty) × (T2 : Core.Ty) × (K : Core.Kind) × (t : Core.Term) ×' G&Δ, Γ ⊢ t : (T1 ~[K]~ T2)) nc
        --     <- Option.toTM "synth_term' rep_view" $
@@ -193,7 +193,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
        --                                             return ⟨x, t⟩))
        -- let ts'' <- (Ts''.map (λ x => Core.Ty.synth_term' G Δ Γ x.2.1)).sequence
 
-      let candidates := find_matching_insts τ_rep G
+      let candidates := find_matching_insts τ G
 
       let ts : List ((t : Core.Term) ×' ((τ' : Core.Ty) ×' (G&Δ, Γ ⊢ t : τ'))) <- candidates.tryM (λ x =>
         match lk : Core.lookup_spine_type .openm G x with
@@ -205,7 +205,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
             let R' := R[σ]
             let tys'' := tys'.2.map (Core.Ty.infer_kind G Δ ·)
             let Ks1' <- Option.toTM "synth_term' infer tys kinds" $ tys''.sequence
-            if h : τ_rep == R' && Vec.beq Ks1' Ks1 && tys''.sequence.isEqSome (Ks1')
+            if h : τ == R' && Vec.beq Ks1' Ks1 && tys''.sequence.isEqSome (Ks1')
                    && (List.range tys'.1).all ((R.fv ·)) && Ts.all (Core.Ty.data? Core.DataConst.opn G ·)
               then
                 let Ts' := Ts[σ]
@@ -238,7 +238,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
         | _ =>
         match lk : Core.lookup_spine_type (.data .opn) G x with
         | some ⟨na, Ks1, nb, Ks2, nc, Ts, R⟩ => do
-          let (cls, tys) <- Option.toTM "synth_term' τ.spine" $ τ_rep.spine -- τ = C τs
+          let (cls, tys) <- Option.toTM "synth_term' τ.spine" $ τ.spine -- τ = C τs
           let vec_tys := Vec.from_list tys
           if e : na == vec_tys.1 then
             let σ : Subst Core.Ty := (((List.range nb).map (t#·)).reverse.map su)  ++ vec_tys.2.list.reverse.map su ++ Subst.id Core.Ty
@@ -252,7 +252,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
                         ++ "G: " ++ G.repr max_prec ++ Std.Format.line
                         )
                         $ tys''
-            if h : τ_rep == R' && Ks1.beq Ks1' && tys''.isEqSome (Ks1')
+            if h : τ == R' && Ks1.beq Ks1' && tys''.isEqSome Ks1'
                    && ((List.range vec_tys.1).map (·+ nb)).all ((R.fv ·)) && Core.lookup_ctor? G Core.DataConst.opn x R
               then
                 let Ts' := Ts[σ]
@@ -319,7 +319,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
           ++ "G: " ++ G.repr max_prec ++ Std.Format.line
           ++ "Δ: " ++ Δ.repr max_prec ++ Std.Format.line
           ++ "Γ: " ++ Γ.repr max_prec ++ Std.Format.line
-          ++ "eGraph: " ++ repr eGraph
+          -- ++ "eGraph: " ++ repr eGraph
 
 
 def Core.Ty.synth_term (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.TyEnv) (τ : Core.Ty)

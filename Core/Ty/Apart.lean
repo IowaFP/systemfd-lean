@@ -39,7 +39,7 @@ inductive Apart : Ty -> Ty -> Prop where
 | allk : K1 ≠ K2 -> Apart (∀[K1]t) (∀[K2]s)
 | all_global : Apart (∀[K]A) (gt#s)
 | all_app : Apart (∀[K]A) (C • D)
-| all_eq : Apart (∀[K]A) (C ~[K1]~ C)
+| all_eq : Apart (∀[K]A) (C ~[K1]~ D)
 | all_arrow : Apart (∀[K]A) (C -:> D)
 
 def apart : Ty -> Ty -> Bool
@@ -94,8 +94,8 @@ theorem Apart.reflection : Apart T S <-> apart T S
       all_goals try (case _ n1 n2 n3 n4 => exfalso; apply h7 n1 rfl)
       case global.var n1 n2 => exfalso; apply h1 n2 rfl
       case global.global n1 n2 => constructor; intro h; apply h2 n1 n2 rfl rfl
-
-      repeat sorry
+      all_goals try constructor
+      all_goals try grind
 
 theorem apart_never_eq {T : Ty} : ¬ (Apart T T)
   := by
@@ -115,5 +115,20 @@ theorem apart_never_eq {T : Ty} : ¬ (Apart T T)
     cases h
     case _ h => apply ih1 h
     case _ h => apply ih2 h)
+
+theorem apart_symm {P Q : Ty} : Apart P Q -> Apart Q P
+:= by
+  intro h; induction h
+  case appr => apply Apart.appr; assumption
+  case arrowr => apply Apart.arrowr; assumption
+  case eqr => apply Apart.eqr; assumption
+  all_goals try constructor
+  all_goals try grind
+
+theorem apart_symm_eq {P Q : Ty} : Apart P Q <-> Apart Q P
+:= by
+  apply Iff.intro <;>
+  apply apart_symm
+
 
 end Core.Ty
