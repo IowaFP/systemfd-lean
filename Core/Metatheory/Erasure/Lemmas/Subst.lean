@@ -146,31 +146,32 @@ theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
 theorem erasure_smap (σ : Subst Term) (t : Term) :
   ‖t[σ]‖ = ‖t‖[‖σ‖]   :=
   match t with
-  | #_ => by
-    simp[LeanSubst.smap, Subst.act, SubstAction.act]
-    split
-    case _ heq => rw[heq]; trivial
-    case _ heq => rw[heq]; trivial
+  | #x => by
+    simp[Term.erase, LeanSubst.smap]
+    -- simp[LeanSubst.smap, Subst.act, SubstAction.act]
+    -- split
+    -- case _ heq => rw[heq]; trivial
+    -- case _ heq => rw[heq]; trivial
   | d#_ | .ctor0 _ => by rfl
   | .spctor _ _ _ _ vn => by
-    simp[LeanSubst.smap]
+    simp[Term.erase, LeanSubst.smap]
     funext n
     apply erasure_smap σ (vn n)
   | .ctor1 (.appt _) t => by
-    simp[LeanSubst.smap]
+    simp[Term.erase, LeanSubst.smap]
     apply And.intro
     case _ => apply erasure_smap
     rfl
   | .ctor1 (.prj _) _ => by simp; apply erasure_smap
   | .ctor2 .app t1 t2 => by
-    simp[LeanSubst.smap]
+    simp[Term.erase, LeanSubst.smap]
     apply And.intro <;> apply erasure_smap
   | .ctor2 .apptc _ _ => by rfl
   -- Very similar structure with
   -- lamt and mtch, except
   -- at the very end.
   | .lam a t => by
-    simp
+    simp[Term.erase]
     let lem1 := erasure_smap (t := t) (σ := σ.lift)
     simp at lem1
     simp[lem1]
@@ -251,8 +252,8 @@ theorem erasure_su_cons : {t : Term} →
   split; split <;> grind only
   case _ _ t heq =>
     rw[←Action.erasure_su_simp, ←heq]
-    split
-    repeat sorry
+    split <;> simp_all
+    simp[←heq, Erasure.erase, Action.erase]
 | .lam b .. => by
   simp[Subst.cons, Erasure.erase, Subst.erase]
   funext
