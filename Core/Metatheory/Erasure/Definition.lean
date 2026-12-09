@@ -26,7 +26,6 @@ instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (List T) (List U) whe
 instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Vec T n) (Vec U n) where
   erase v := v.map Erasure.erase
 
-@[simp]
 def Pattern.erase (pm : Pattern m) : Untyped.Pattern m :=
   pm.map (fun ⟨s, _, _, i, j⟩ => (s, i, j))
 
@@ -34,15 +33,11 @@ instance : Erasure (Pattern m) (Untyped.Pattern m) where
   erase := Pattern.erase
 
 
-@[simp] 
-theorem Pattern.erasure_pm {pm : Pattern pm }: Erasure.erase pm = pm.erase := rfl
-
 /--
 Erases both types and coercions.
 Here, `bigLams` is the number of Λs
 that appear in the input.
 -/
-@[simp]
 def Term.erase : Term → Untyped.Term
 | #x => #x
 | d#x => d#x
@@ -68,7 +63,7 @@ instance : Erasure Term Untyped.Term where
 
 @[simp]
 theorem erasure_lst_app [Erasure T U] {G G' : List T} :
-  Erasure.erase (G ++ G') = Erasure.erase G ++ Erasure.erase G' := by apply List.map_append
+  ‖G ++ G'‖ = ‖G‖  ++ ‖G'‖ := by apply List.map_append
 
 @[simp]
 theorem erasure_lst_cons [Erasure T U] {G : List T} :
@@ -84,7 +79,6 @@ instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Fun.Vec T n) (Fun.Ve
 @[simp] 
 theorem Term.erasure_defn {t : Term} : Erasure.erase t = t.erase := by rfl
 
-@[simp]
 def Constructor.erase (c : Constructor) : Untyped.Constructor :=
   let ⟨s, _, _, _, _, n, vm⟩ := c
   ⟨s, n, vm.map Term.erase⟩
@@ -92,7 +86,6 @@ def Constructor.erase (c : Constructor) : Untyped.Constructor :=
 instance : Erasure Constructor Untyped.Constructor where
   erase := Constructor.erase
 
-@[simp]
 def Global.erase : Global → Untyped.Global
 | defn s _ t => .defn s t.erase
 | inst s pm t => .inst s pm.erase t.erase
@@ -103,12 +96,9 @@ def Global.erase : Global → Untyped.Global
 instance : Erasure Global Untyped.Global where
   erase := Global.erase
 
-@[simp] 
 theorem Global.erasure_defn : Erasure.erase (Global.defn s a t) = .defn s t.erase := rfl
-@[simp] 
 theorem Global.erasure_inst : Erasure.erase (Global.inst s pm t) = .inst s pm.erase t.erase := rfl
 
-@[simp]
 def Action.erase : Action Term → Action Untyped.Term
 | re n => re n
 | su t => su t.erase
@@ -121,7 +111,6 @@ def Ren.erase (τ : Ren Term) : Ren Untyped.Term := ⟨τ.act⟩
 instance : Erasure (Ren Term) (Ren Untyped.Term) where
   erase := Ren.erase
 
-@[simp]
 def Subst.erase (σ : Subst Term) : Subst Untyped.Term :=
   ⟨λ n =>
     match σ.act n with
@@ -132,26 +121,27 @@ def Subst.erase (σ : Subst Term) : Subst Untyped.Term :=
 instance : Erasure (Subst Term) (Subst Untyped.Term) where
   erase := Subst.erase
 
-@[simp] 
 theorem Action.erasure_simp : Erasure.erase a = Action.erase a := rfl
-@[simp] 
 theorem Action.erasure_ren_simp : Erasure.erase (re n : Action Term) = re n := rfl
-@[simp] 
 theorem Action.erasure_su_simp : Erasure.erase (su t : Action Term) = su t.erase := rfl
-@[simp] 
 theorem Ren.erasure_simp : Erasure.erase r = Ren.erase r := rfl
-@[simp] 
 theorem Subst.erasure_simp : Erasure.erase s = Subst.erase s := rfl
 
 @[simp]
 theorem Constructor.erase_subst :
-  Erasure.erase (Constructor.subst ctors) =
-  Untyped.Constructor.subst (Erasure.erase ctors) := by
+  ‖Constructor.subst ctors‖  =
+  Untyped.Constructor.subst ‖ctors‖ := by
     induction ctors <;> try simp[Erasure.erase]
     trivial
     case _ _ _ ih =>
-      split
-      simp
-      unfold Constructor.subst
       simp[Erasure.erase] at ih
-      simp[List.map_append, ih]
+      unfold subst
+      split <;> simp
+      contradiction
+      case _ hn heq => 
+        simp at hn
+        subst hn
+        injection heq with _ a_eq tl_eq
+        subst a_eq
+        subst tl_eq
+        simp[ih, Constructor.erase, Action.erase]

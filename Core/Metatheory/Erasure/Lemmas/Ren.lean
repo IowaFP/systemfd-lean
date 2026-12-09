@@ -13,7 +13,9 @@ namespace Core
 
 @[simp]
 theorem Term.erasure_ren_append {r : Ren Term}:
-  ‖n :: r‖ = n :: ‖r‖ := by simp[Ren.erase, Ren.cons]
+  ‖n :: r‖ = n :: ‖r‖ := by
+  dsimp[Erasure.erase, Ren.erase]
+  congr
 
 theorem Term.erasure_ren_cons {r : Ren Term} : {ℓ : List Nat}  →
   ‖ℓ ++ r‖ = ℓ ++ ‖r‖
@@ -21,51 +23,38 @@ theorem Term.erasure_ren_cons {r : Ren Term} : {ℓ : List Nat}  →
 | .cons h tl => by
   generalize hs : tl ++ ‖r‖ = s
   let lem1 := Term.erasure_ren_cons (ℓ := tl) (r := r) 
-  let lem2 := Term.erasure_ren_append (n := h) (r := tl ++ r) 
-  simp at lem1
-  simp at lem2
-  simp[Ren.append_cons, ←lem1, lem2]
+  simp[Ren.append_cons, ←lem1]
 
 theorem Term.erasure_ren_compose {r1 r2 : Ren Term}:
   ‖r1 ∘ r2‖  = ‖r1‖ ∘ ‖r2‖ := by simp[Ren.erase, Ren.compose]
 
-theorem Pattern.erasure_bind {p : Fun.Vec (Pattern m) n} :
-  (‖p‖ i).bind  = (p i).bind := by
-  induction p using Fun.Vec.induction with
-    | nil => apply Fin.elim0 i
-    | cons hd ih =>
-      unfold Pattern.bind
-      unfold Untyped.Pattern.bind
-      split
-      · split <;> trivial
-      case _ m1 _ _ _ _ _ _ _ htl =>
-        split
-        trivial
-        case _ m2 _ _ _ _ _ _ _ _ _ heq =>
-          sorry
-      repeat sorry
-  -- induction p i <;> cases ‖p‖ i
-  -- simp[Pattern.bind, Untyped.Pattern.bind]
-  -- case _ ih _ _ => 
-    
-  -- unfold Erasure.erase
-  -- unfold instErasureVec_1
-  -- unfold Pattern.bind
-  -- induction n
-  -- apply Fin.elim0 i
-  -- case _ ih =>
-  --   sorry
+@[simp]
+theorem Pattern.erase_index {p : Fun.Vec (Pattern m) n}:
+  ‖p i‖ = ‖p‖ i := by sorry
 
-theorem Term.erasure_ren_lift {r : Ren Term} {p : Fun.Vec (Pattern m)
-n} (i : Fin n) :
+@[simp]
+theorem Pattern.erasure_bind {p : Pattern m} :
+  ‖p‖.bind  = p.bind := by
+    induction p
+    simp[bind, Untyped.Pattern.bind]
+    sorry
+
+theorem Term.erasure_ren_lift (r : Ren Term) (p : Fun.Vec (Pattern m)
+n) (i : Fin n) :
   ‖r.lift (p i).bind‖  = ‖r‖.lift (‖p‖ i).bind:= by
-  simp
+  have lem0 := Pattern.erasure_bind (p := p i)
+  rw[Pattern.erase_index] at lem0
+  rw[lem0]
+  conv =>
+    lhs
+     
   let lem1 := Term.erasure_ren_cons (ℓ := 0..(p i).bind) (r := r ∘ Ren.add Term (p i).bind)
   let lem2 := Term.erasure_ren_compose (r1 := r) (r2 := Ren.add Term (p i).bind)
   simp at lem1
   simp at lem2
-  simp[lem1, lem2, Pattern.erasure_bind]
+  simp[lem1, lem2]
   congr 2
+  rw[Pattern.erasure_bind, Pattern.erase_index]
 
 @[simp]
 theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
@@ -185,6 +174,7 @@ theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
 | .tbind .allc _ _ => by simp
 | .cast .. => by simp; apply erasure_hcompose_ren
 | .mtch n m vm pmn vn => by
+  dsimp[Erasure.erase, Term.erase]
   simp 
   apply And.intro
   · funext

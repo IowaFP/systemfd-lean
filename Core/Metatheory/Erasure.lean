@@ -2,10 +2,6 @@ import Core.Metatheory.Erasure.Lemmas
 
 namespace Core
 
--- theorem erasure_disjoint_index (wf : ⊢ G) (i j : Fin m): 
---   j ≠ i → ss j = ss' j
---   → ⟦ss j⟧ = ⟦ss' j⟧
---
 -- Top to bottom: JUST question mark
 -- Bottom to top should be star. Might be arbitrarily any steps at the top
 -- TODO: explore bisimulations
@@ -19,24 +15,10 @@ theorem erasure (wf : ⊢ G) :
 | @Red.betat G t A b => by
   rw [erasure_subst_ty_su b t]
   simp
-  -- TODO: show that 0 is free in b 
-  -- (substitution has no var)
-  -- See Apoorv lemma + erasure on substitution.
-  -- Need to generalize to arbitrary number of typed lambdas AND patterns.
-  -- Something similar to prove strengthening.
-  -- Look at Core.Ty.FreeVars
-  -- FV.var_not_in_one_more -> use this generalization
-  --
-  -- let h2 := Untyped.RedOpt.step (@Untyped.Red.beta ⟦G⟧ (λ⟦b⟧) .unit)
-  -- simp at h2
-  -- exact .step sorry
-  sorry
+  exact .step .betat
 | .cast => .refl
 | .prj_fst_app | .prj_snd_app => .refl
 | .prj_fst_arr | .prj_snd_arr => .refl
--- FIXME: with previous rules, this reduces to λλ#0 → λ#0.
--- *Is* adding a reduction here safe,
--- OR should erase just for .allc?
 | .allc | .apptc => .refl
 | @Red.defn G x A t hdf => .step (.defn (GlobalEnv.erasure_ty wf hdf))
 | .ctor1_congr (v := .appt _) (t := t) (t' := t') s
@@ -55,8 +37,6 @@ theorem erasure (wf : ⊢ G) :
 | .ctor1_congr (v := .prj _) s => by apply erasure wf s
 | .apptc_congr1 _ | .apptc_congr2 _ | .cast_congr _ => .refl
 | .allc_congr s => .refl 
--- Maybe prove: type variable doesn't show up anywhere (easier?)
-
 | @Red.match_congr G m ss' n ps bs ss i st a => by
     simp
     generalize hss : ‖ss i‖  = x
@@ -95,7 +75,10 @@ theorem erasure (wf : ⊢ G) :
   have hg' := GlobalEnv.erasure_some_inst hg
   have hp' := erasure_pattern_match hp
   have hs' := erasure_openm_subst hs
+  -- exact .step (.data_match hd' hp' hs')
   repeat sorry
   -- exact .step (.openm_match hd' hg' hp' hs')
-| _ => sorry
+| .openm_congr ..  =>  by
+  simp
+  sorry
 

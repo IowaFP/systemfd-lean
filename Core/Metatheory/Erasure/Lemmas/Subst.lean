@@ -49,13 +49,6 @@ theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   Untyped.Term.unit[σ] = .unit := by
   simp[LeanSubst.smap, Untyped.Term.from_action]
 
--- theorem erasure_sub_lift {σ : Subst Term} : {b : Term} →
---   ⟦b[re 0 :: +1σ]⟧ = ⟦b⟧[⟦σ.lift⟧]
--- | #x => by
---   simp
---   sorry
--- | _ => sorry
-
 theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   ‖t[σ ◾ τ]‖ = ‖t[σ]‖
 | #x => by 
@@ -96,6 +89,9 @@ theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   · funext
     apply erasure_hcompose
   · funext k
+    -- generalize hs : (0..(pmn k).bind ++ (σ ◾ τ) ∘ Ren.add Term (pmn k).bind) = s
+    let lem3 := erasure_hcompose (τ := τ) (σ := σ) (t := vn k)
+    -- simp at lem3
     sorry
 -- | #x => by
 --   simp
