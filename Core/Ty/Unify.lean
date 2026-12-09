@@ -341,7 +341,7 @@ theorem freevars_after_subst_on_eqns {s : Ty} {σ : Subst Ty} {eqns : List (Ty �
     grind
 
 theorem loopUnifyDecreases {u u' : UnifyState} (invh : u.nonEmptyEqns ∧ UnifyStateWf u) (h : unifyStep u invh = .ok u') :
-  Prod.Lex (fun a₁ a₂ => a₁ < a₂) (fun a₁ a₂ => a₁ < a₂) (UnifyStateSize u') (UnifyStateSize u)
+  Prod.Lex (· < ·) (· < ·) (UnifyStateSize u') (UnifyStateSize u)
 := by
   simp; rcases u with ⟨_, eqns⟩
   cases eqns
