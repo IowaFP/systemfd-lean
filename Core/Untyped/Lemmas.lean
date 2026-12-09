@@ -47,17 +47,20 @@ theorem lookup_singleton_elim : {g : Global} →
   unfold lookup at h
   contradiction
 
-theorem lookup_append_weaken_left (G : List Untyped.Global) :
-  Untyped.lookup x G' = none
-  → Untyped.lookup x (G'++G) = Untyped.lookup x G
+theorem lookup_append_weaken_left (G1 : List Untyped.Global) :
+  Untyped.lookup x G1 = none
+  → Untyped.lookup x (G1++G2) = Untyped.lookup x G2
   := by
     intros h
-    induction G' <;> try simp
+    induction G1 <;> try simp
     case _ hd _ ih =>
       cases hd <;> try simp[ih h]
       case _ y t =>
         simp[lookup]
         split
-        sorry
-        sorry
+        · rename_i hxy
+          simp[hxy] at h
+        · rename_i hxy 
+          simp[hxy] at h
+          exact ih h
         
