@@ -323,24 +323,24 @@ def mk_inst_fd_IC (G : Core.GlobalEnv) (mn : String) (m : Nat) (p : Core.Pattern
                        ++ "p : " ++ p.repr)
                        $ (Core.pattern_binders (.data .opn) G Δ nc Ts p)
     let R' := R⟨Ren.add Core.Ty ζ.length⟩
-    -- match Translation.Core.Ty.synth_term G (ζ ++ Δ) Γ  R' with -- TODO: what if we perform improvement on Γ here before calling synth_term
-    -- | .error _ =>
-    --   let K <- Option.toTM "kind mk_inst_fd_IC: R'" $ R'.infer_kind G (ζ ++ Δ)
-    --   if K == ★ then
-    --   return .inst mn p (openm! "loop" #(R') #() #().to)
-    --   else .error "mk_inst_fd_IC: R' not kind star"
-    -- | .ok t' =>
-    let t' <- Translation.Core.Ty.synth_term G (ζ ++ Δ) Γ R'
+    match Translation.Core.Ty.synth_term G (ζ ++ Δ) Γ  R' with -- TODO: what if we perform improvement on Γ here before calling synth_term
+    | .error _ =>
+      let K <- Option.toTM "kind mk_inst_fd_IC: R'" $ R'.infer_kind G (ζ ++ Δ)
+      if K == ★ then
+      return .inst mn p (openm! "loop" #(R') #() #().to)
+      else .error "mk_inst_fd_IC: R' not kind star"
+    | .ok t' =>
+    -- let t' <- Translation.Core.Ty.synth_term G (ζ ++ Δ) Γ R'
 
-    .error $ ("mk_inst_fd_IC" ++  Std.Format.line) ++
-           ("G :" ++ G.repr max_prec ++  Std.Format.line
-            ++ "Δ : " ++ (ζ ++ Δ).repr max_prec ++ Std.Format.line
-            ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
-            -- ++ "τ : " ++  (τ).repr max_prec ++ Std.Format.line
-            ++ "p : " ++ p.repr ++  Std.Format.line
-            ++ "t : " ++ t'.1.repr max_prec ++  Std.Format.line
-            ++ "R : " ++  (R').repr max_prec ++ Std.Format.line
-            )
+    -- .error $ ("mk_inst_fd_IC" ++  Std.Format.line) ++
+    --        ("G :" ++ G.repr max_prec ++  Std.Format.line
+    --         ++ "Δ : " ++ (ζ ++ Δ).repr max_prec ++ Std.Format.line
+    --         ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
+    --         -- ++ "τ : " ++  (τ).repr max_prec ++ Std.Format.line
+    --         ++ "p : " ++ p.repr ++  Std.Format.line
+    --         ++ "t : " ++ t'.1.repr max_prec ++  Std.Format.line
+    --         ++ "R : " ++  (R').repr max_prec ++ Std.Format.line
+    --         )
 
     return .inst mn p t'.1
     else .error $ "mk_inst_fd_IC pattern size" ++ nc.repr ++ " " ++ m.repr
