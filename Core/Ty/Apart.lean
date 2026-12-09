@@ -130,5 +130,7 @@ theorem apart_symm_eq {P Q : Ty} : Apart P Q <-> Apart Q P
   apply Iff.intro <;>
   apply apart_symm
 
+theorem not_apart_var {n : Nat} {T : Ty} : ¬ Apart t#n T
+:= by simp [Apart.reflection]; simp [apart]
 
 end Core.Ty
