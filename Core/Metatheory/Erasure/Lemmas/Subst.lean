@@ -148,10 +148,8 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
   match t with
   | #x => by
     simp[Term.erase, LeanSubst.smap]
-    -- simp[LeanSubst.smap, Subst.act, SubstAction.act]
-    -- split
-    -- case _ heq => rw[heq]; trivial
-    -- case _ heq => rw[heq]; trivial
+    simp[Erasure.erase, Subst.erase]
+    cases σ.act x <;> simp <;> trivial
   | d#_ | .ctor0 _ => by rfl
   | .spctor _ _ _ _ vn => by
     simp[Term.erase, LeanSubst.smap]
@@ -177,7 +175,7 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
     simp[lem1]
     simp[LeanSubst.smap]
     congr 1
-    simp[Subst.cons]
+    simp[Subst.cons, Erasure.erase, Subst.erase]
     funext n
     cases n <;> try simp
     case _ n' =>
@@ -187,7 +185,7 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
     simp[Term.erase]
     apply erasure_sub_unit ‖σ‖
   | .tbind .lamt _ t => by
-    simp
+    simp[Erasure.erase, Term.erase, Subst.erase]
     have lem1 := erasure_smap (σ ◾Ren.succ Ty) t
     simp at lem1
     simp[lem1]
