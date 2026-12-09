@@ -151,7 +151,10 @@ def EqGraph.process_ty (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv)
         then by {
           simp at h; rcases h with ⟨e1, e2⟩; subst K1; subst K2
           simp at he; subst he
-          subst T; apply eG.process_equation G wf Δ Γ K T1 T2 ⟨t, lem0⟩ }
+          subst T;
+          let eG' := eG.process_equation G wf Δ Γ K T1 T2 ⟨t, lem0⟩
+          apply (eG'.map (·.rebuild wf)).join  }
+          -- apply eG.process_equation G wf Δ Γ K T1 T2 ⟨t, lem0⟩ }
         else none
      | _ => return eG
    else none
@@ -178,7 +181,9 @@ def EqGraph.build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :
        | .data _ s _ _ => acc.push_ty gt#s
        | _ => acc) init
      let eG <- Γ.foldlM (λ acc T => acc.push_ty T) init
-     (Γ.zipIdx).foldlM (λ acc (t, i) => process_ty G wf Δ Γ acc #i t) eG
+     (Γ.zipIdx).foldlM (init := eG) (λ acc (t, i) => do
+         let eG <- process_ty G wf Δ Γ acc #i t
+         eG.rebuild wf)
    | none => none
 
 
@@ -359,54 +364,22 @@ def test10 := do
 
 #guard test10 == some ((t#1 • t#0) ~[★]~ (t#2 • t#0))
 
+
+def mEG11 :=  EqGraph.process_tyenv [] CtxWf [★, ★, ★, ★, ★, ★, ★, ★ -:> ★]
+              [t#4 ~[★]~ (t#7 • t#0), t#5 ~[★]~ (t#7 • t#1), t#0 ~[★]~ t#1]
+
+def test11 := do
+  let Δ := [★, ★, ★, ★, ★, ★, ★, ★ -:> ★]
+  let Γ := [t#4 ~[★]~ (t#7 • t#0), t#5 ~[★]~ (t#7 • t#1), t#0 ~[★]~ t#1]
+  let eG <- mEG11
+  -- return eG
+  let ⟨t, _⟩ <- eG.ask [] CtxWf Δ  Γ ★ t#4 t#5
+  Term.infer_type [] Δ Γ t
+
+#guard test11 == some (t#4 ~[★]~ t#5)
+
+
+
 end Core.EqGraph.Test
-
-def List.unique_pairs {α : Type u} : List α -> List (α × α)
-| [] => []
-| .cons x xs => xs.map ( (x, ·) ) ++ unique_pairs xs
-
-#eval List.unique_pairs [1,2,3]
-
--- Checks whether the eqns in Γ give rise to an inconsistent context
--- This is an incomplete procedure. What about "Maybe Char" ~[★]~ Char, etc.?
-def isNotConsistent_aux (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv) (eG : Ppcc.EqGraph G Δ Γ)
-: Option ((T1 : Ty) ×' (T2 : Ty) ×' (K : Kind) ×' (t : Term) ×' G&Δ, Γ ⊢ t : (T1 ~[K]~ T2)) :=
-  let gts := G.flatMap (λ g =>
-    match g with
-    | .data _ s _ _ => [gt#s]
-    | _ => [])
-
-  let ps := List.unique_pairs gts
-
-  let ps' : List (Unit ⊕' ((T1 : Ty) ×' (T2 : Ty) ×' (K : Kind) ×' (t : Term) ×' G&Δ, Γ ⊢ t : (T1 ~[K]~ T2)))
-    := ps.map (λ (x, y) => match x.infer_kind G Δ, y.infer_kind G Δ with
-      | some K1, some K2 =>
-        if h : K1 == K2 then
-          by simp at h; subst h
-             match eG.ask G wf Δ Γ K1 x y with
-             | some ⟨t, j⟩ => apply (PSum.inr ⟨x, y, K1, t, j⟩)
-             | none => apply PSum.inl ()
-        else .inl ()
-      | _, _ => .inl ())
-
-  match ps'.findIdx? (λ x => match x with  | .inr _ => true  | .inl () => false ) with
-  | some i =>
-    match ps'[i]? with
-    | some (.inr t) => t
-    | _ => none
-  | none => none
-
-
-def isNotConsistent (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv)
-  : Option ((T1 : Ty) ×' (T2 : Ty) ×' (K : Kind) ×' (t : Term) ×' G&Δ, Γ ⊢ t : (T1 ~[K]~ T2)) := do
-  match h : G.wf_globals with
-  | some () =>
-    let wf := wf_global_sound h
-    let eG <- EqGraph.process_tyenv G wf Δ Γ
-    isNotConsistent_aux G wf Δ Γ eG
-  | none => none
-
--- TODO : what about cases like: Maybe a and Bool? -- Need unification
-
 
 end Core.Synth
