@@ -167,7 +167,6 @@ def EqGraph.process_tyenv (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEn
           | .data _ s _ _ => acc.push_ty gt#s
           | _ => acc) init
         let eG <- Γ.foldlM (λ acc T => acc.push_ty T) init
-        -- let eG <- (List.range (Δ.length)).foldlM (λ acc T => acc.push_ty) eG
         (Γ.zipIdx).foldlM (λ acc (t, i) => process_ty G wf Δ Γ acc #i t) eG
 
 def EqGraph.build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :
@@ -377,6 +376,18 @@ def test11 := do
   Term.infer_type [] Δ Γ t
 
 #guard test11 == some (t#4 ~[★]~ t#5)
+
+
+def test12 := do
+  let Δ := [★, ★, ★, ★, ★, ★, ★ -:> ★, ★ -:> ★]
+  let Γ := [t#4 ~[★]~ (t#7 • t#0), t#5 ~[★]~ (t#6 • t#1), t#0 ~[★]~ t#1, t#6 ~[★ -:> ★]~ t#7]
+  let mEG12 :=  EqGraph.process_tyenv [] CtxWf Δ Γ
+  let eG <- mEG12
+  -- return eG
+  let ⟨t, _⟩ <- eG.ask [] CtxWf Δ  Γ ★ t#4 t#5
+  Term.infer_type [] Δ Γ t
+
+#guard test12 == some (t#4 ~[★]~ t#5)
 
 
 
