@@ -191,7 +191,6 @@ def translate_SI : Surface.GlobalEnv -> TM Intermediate.GlobalEnv
     let scs := scs.map (λ (n, sc, params) =>  ⟨n, (Surface.mk_superclass_om s Ks sc params)⟩)
     if check_oms mτs then
       let mτs := mτs.map (λ (n, spTy) =>  ⟨n, (Surface.mk_method_om s Ks spTy)⟩)
-    -- TODO: names s and scs fds mτs are distinct
     -- TODO: FunDep structure validation
       return (.classDecl ⟨s, kc, Ks, fds, scs, mτs⟩ :: Γ')
     else .error "translate_SI check_oms"
@@ -275,6 +274,7 @@ def mk_inst_sc_IC (G : Core.GlobalEnv) (mn : String) (m : Nat) (p : Core.Pattern
                        $ (Core.pattern_binders (.data .opn) G Δ nc Ts p)
 
     let t' <- Translation.Core.Ty.synth_term G (ζ ++ Δ) Γ R⟨Ren.add Core.Ty ζ.length⟩
+
     -- .error $
     --        ("G :" ++ G.repr max_prec ++  Std.Format.line
     --         ++ "Δ : " ++ (ζ ++ Δ).repr max_prec ++ Std.Format.line
@@ -323,6 +323,8 @@ def mk_inst_fd_IC (G : Core.GlobalEnv) (mn : String) (m : Nat) (p : Core.Pattern
                        ++ "p : " ++ p.repr)
                        $ (Core.pattern_binders (.data .opn) G Δ nc Ts p)
     let R' := R⟨Ren.add Core.Ty ζ.length⟩
+
+    let eG <- Option.toTM "mk_inst_fd_IC eqGraph" $ Core.Synth.build_eq_graph G (ζ ++ Δ) Γ
     match Translation.Core.Ty.synth_term G (ζ ++ Δ) Γ  R' with -- TODO: what if we perform improvement on Γ here before calling synth_term
     | .error _ =>
       let K <- Option.toTM "kind mk_inst_fd_IC: R'" $ R'.infer_kind G (ζ ++ Δ)
@@ -338,8 +340,9 @@ def mk_inst_fd_IC (G : Core.GlobalEnv) (mn : String) (m : Nat) (p : Core.Pattern
     --         ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
     --         -- ++ "τ : " ++  (τ).repr max_prec ++ Std.Format.line
     --         ++ "p : " ++ p.repr ++  Std.Format.line
-    --         ++ "t : " ++ t'.1.repr max_prec ++  Std.Format.line
-    --         ++ "R : " ++  (R').repr max_prec ++ Std.Format.line
+    --         -- ++ "t : " ++ t'.1.repr max_prec ++  Std.Format.line
+    --         ++ "R : " ++  R'.repr max_prec ++ Std.Format.line
+    --         ++ "eqGraph: " ++ repr eG ++ Std.Format.line
     --         )
 
     return .inst mn p t'.1
@@ -386,7 +389,7 @@ def translate_IC : Intermediate.GlobalEnv -> TM Core.GlobalEnv
 | .cons (.instDecl ⟨iname, cls_name, k1, k2, k3, Ks1, Ks2, As, fds, scs, mths⟩) Γ => do
   let Γ' <- translate_IC Γ
   match Intermediate.lookup cls_name Γ with
-  | some (.odata s K fdτs scsτs mτs) =>
+  | some (.odata s _ _ scsτs mτs) =>
     if s == cls_name
     then
     let octor := [.octor iname ⟨k1, Ks1, k2, Ks2, k3, As, (gt#cls_name).mkApps_nats ((List.range k1).reverse.map (·+k2))⟩ ]

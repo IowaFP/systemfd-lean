@@ -825,9 +825,6 @@ theorem loopUnify_sound {σ  : Subst Ty} {u : UnifyState} (hi : UnifierIdempoten
     · apply hi
     · simp [EqnsUnifier]
 
-def unify (t u : Ty) : Option (Subst Ty) :=
-  loopUnify ⟨Subst.id Ty, [(t, u)]⟩
-
 theorem Subst.id_idempotent : UnifierIdempotent (Subst.id Ty)
 := by
   simp [UnifierIdempotent, UnifierOfSubst]

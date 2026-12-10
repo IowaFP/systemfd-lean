@@ -7,6 +7,7 @@ import Core.Metatheory.Inversion
 
 import Core.Ppcc.Basic
 import Core.Infer
+import Core.Ty.Unify
 
 open LeanSubst
 open Lilac
@@ -154,7 +155,6 @@ def EqGraph.process_ty (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv)
           subst T;
           let eG' := eG.process_equation G wf Δ Γ K T1 T2 ⟨t, lem0⟩
           apply (eG'.map (·.rebuild wf)).join  }
-          -- apply eG.process_equation G wf Δ Γ K T1 T2 ⟨t, lem0⟩ }
         else none
      | _ => return eG
    else none
@@ -162,14 +162,13 @@ def EqGraph.process_ty (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv)
 
 def EqGraph.process_tyenv (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv) :
   Option (Ppcc.EqGraph G Δ Γ)
-  := do let init : Ppcc.EqGraph G Δ Γ := Ppcc.EqGraph.empty
-        let init <- G.foldlM (λ acc g => match g with
+  := do let init <- G.foldlM (init := Ppcc.EqGraph.empty) (λ acc g => match g with
           | .data _ s _ _ => acc.push_ty gt#s
-          | _ => acc) init
+          | _ => acc)
         let eG <- Γ.foldlM (λ acc T => acc.push_ty T) init
         (Γ.zipIdx).foldlM (λ acc (t, i) => process_ty G wf Δ Γ acc #i t) eG
 
-def EqGraph.build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :
+def build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :
   Option (Ppcc.EqGraph G Δ Γ)
 := do
    match h : G.wf_globals with
@@ -181,13 +180,13 @@ def EqGraph.build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :
        | _ => acc) init
      let eG <- Γ.foldlM (λ acc T => acc.push_ty T) init
      (Γ.zipIdx).foldlM (init := eG) (λ acc (t, i) => do
-         let eG <- process_ty G wf Δ Γ acc #i t
+         let eG <- EqGraph.process_ty G wf Δ Γ acc #i t
          eG.rebuild wf)
    | none => none
 
 
 
-def synth_coercion_term (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) : Ty -> Option Term
+def synth_coercion_term (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) (eG : Core.Ppcc.EqGraph G Δ Γ) : Ty -> Option Term
 | (T1 ~[K]~ T2) => do
   let K'  <- T1.infer_kind G Δ
   let K'' <- T2.infer_kind G Δ
@@ -199,7 +198,6 @@ def synth_coercion_term (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) : Ty -> Opti
         match h : G.wf_globals with
         | some () =>
           let wf := wf_global_sound h
-          let eG <- EqGraph.process_tyenv G wf Δ Γ
           let ⟨t, _⟩ <- eG.ask G wf Δ Γ K T1 T2
           return t
         | _ => none
@@ -207,7 +205,7 @@ def synth_coercion_term (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) : Ty -> Opti
 | _ => none
 
 theorem synth_coercion_term_sound :
-  synth_coercion_term G Δ Γ T = some c ->
+  synth_coercion_term G Δ Γ eG T = some c ->
   G&Δ, Γ ⊢ c : T
  := by
  intro j;
@@ -223,12 +221,91 @@ theorem synth_coercion_term_sound :
    · case _ e =>
      simp at e; subst e; simp at j; subst c;
      have lem := infer_kind_sound j1; constructor; apply lem
-   · split at j;
-     · rw[Option.bind_eq_some_iff] at j; rcases j with ⟨eG, j3, j⟩
-       rw[Option.bind_eq_some_iff] at j; rcases j with ⟨⟨t, tj⟩, j4, j⟩
-       simp at j; subst j; apply tj
-     · cases j
+   · split at j <;> try simp at j
+     rw[Option.bind_eq_some_iff] at j; rcases j with ⟨⟨t, tj⟩, j4, j⟩
+     simp at j; subst j; apply tj
  · cases j
+
+
+def mkPairs {α : Type u} : List α -> List (α × α)
+| [] => []
+| .cons x xs => xs.map ( (x, ·) ) ++ mkPairs xs
+
+def List.tryM {α : Type w} {β : Type u} (as : List α)  (f : α → Option β) : Option (List β) :=
+  let rec @[specialize] loop
+    | [], bs => pure bs.reverse
+    | .cons a as, bs => do
+      match f a with
+      | none => loop as bs
+      | some a => loop as (a :: bs)
+  loop as []
+
+
+-- Check if there is an equality that can be discovered by using fundep function in G
+-- and some evidences in Γ
+def improvement {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Core.Ppcc.EqGraph G Δ Γ) :
+   Option (Core.Ppcc.EqGraph G Δ Γ) := do
+
+   let fds <- G.foldlM (init := []) (λ acc x => match x with
+    | .openm x ⟨na, Ks1, nb, Ks2, 2, #(T1, T2), τ1 ~[K]~ τ2⟩ => do
+      let (C, tys1) <- T1.spine
+      let (C2, tys2) <- T2.spine
+      if C == C2 then
+
+      -- check if any thing in Γ can be used to instantiate T1 T2
+      --
+      -- Step 1.
+      -- Obtain pairwise things in Γ such that they belong to the same class as T1 T2
+        let candidates : List (Term × Ty) := (mkPairs Γ.zipIdx).filterMap (λ p : (Ty × Nat) × Ty × Nat =>
+          match p.1.1.spine, p.2.1.spine with
+          | .some (C1, _), .some (C2, _) =>
+            if C1 == C2 && C1 == C
+            then do
+              let ⟨T1r, K1, c1, cj1⟩ <- eG.get_rep_view_or_same wf p.1.1
+              let ⟨T2r, K2, c2, cj2⟩ <- eG.get_rep_view_or_same wf p.2.1
+              let σ1 <- T1.unify T1r
+              let σ2 <- (T2[σ1]).unify T2r[σ1]
+              let σ := σ1 ∘ σ2
+              let τ1' := τ1[σ]
+              let τ2' := τ2[σ]
+
+              if τ1' == τ2' then none
+              else match h : Core.lookup_spine_type .openm G x with
+              | some ⟨na', Ks1', nb', Ks2', 2, #(T1', T2'), τ1 ~[K']~ τ2⟩ =>
+                if e : na == na' && (Ks1.beq Ks1' && (nb == nb' && (Ks2.beq Ks2' && (T1 == T1' && (T2 == T2' && (τ1 == τ1' && (K == K' && τ2 == τ2')))))))
+                then
+                  let τs := (List.range Ks1.length).map (λ x => (t#x)[σ])
+                  let ⟨_, τs⟩ := Vec.from_list τs
+                  let t1 := Term.cast t#0 c1 #p.1.2
+                  let t2 := Term.cast t#0 c2 #p.2.2
+
+                  by {
+                     simp at e; rcases e with ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9⟩; subst e1 e3 e5 e6 e7 e8 e9
+                     replace e2 := Vec.eq_of_beq e2; simp at e2; subst e2
+                     replace e4 := Vec.eq_of_beq e4; simp at e4; subst e4
+
+
+                     apply some ⟨openm! x τs #() #(t1, t2).to, τ1' ~[K]~ τ2'⟩ }
+                else none
+              | _ => none
+            else none
+          | _, _ => none)
+
+       -- Step 2
+       --
+       -- For each candiate in candidates
+       -- check if the fundep can be applied to obtain a non-trivial equality
+       -- meaning τ1 and τ2 are different
+       -- let eqs := candidates.mapM (λ p : (Ty × Nat) × Ty × Nat => do )
+       -- use the nontrivial equality to rebuild the eq graph
+
+        return acc ++ candidates
+      else none
+    | _ => none )
+
+   let eG' <- fds.foldlM (init := eG) (λ acc e => Core.Synth.EqGraph.process_ty G wf Δ Γ eG e.1 e.2)
+
+   eG.rebuild wf
 
 
 namespace Core.EqGraph.Test
@@ -377,13 +454,11 @@ def test11 := do
 
 #guard test11 == some (t#4 ~[★]~ t#5)
 
-
 def test12 := do
   let Δ := [★, ★, ★, ★, ★, ★, ★ -:> ★, ★ -:> ★]
   let Γ := [t#4 ~[★]~ (t#7 • t#0), t#5 ~[★]~ (t#6 • t#1), t#0 ~[★]~ t#1, t#6 ~[★ -:> ★]~ t#7]
   let mEG12 :=  EqGraph.process_tyenv [] CtxWf Δ Γ
   let eG <- mEG12
-  -- return eG
   let ⟨t, _⟩ <- eG.ask [] CtxWf Δ  Γ ★ t#4 t#5
   Term.infer_type [] Δ Γ t
 

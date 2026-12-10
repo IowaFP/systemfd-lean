@@ -5,6 +5,7 @@ import Core.Infer
 import Surface.Term
 import Core.Typing
 import Core.Synth
+import Core.Ty.Unify
 
 import Core.Util
 
@@ -77,39 +78,43 @@ theorem Option.toTM_some_eq_ok_iff :
 def Core.Ty.synth_coercion (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.TyEnv)
   (T1 : Core.Ty) (T2 : Core.Ty) : Option Core.Term :=
   match T1.infer_kind G Δ, T2.infer_kind G Δ with
-  | some K1, some K2 =>
+  | some K1, some K2 => do
     if h : K1 == K2 then
-    by simp at h; subst h; apply Core.Synth.synth_coercion_term G Δ Γ (T1 ~[K1]~ T2)
+    let eG <- Core.Synth.build_eq_graph G Δ Γ
+    by simp at h; subst h; apply Core.Synth.synth_coercion_term G Δ Γ eG (T1 ~[K1]~ T2)
     else none
   | _, _ => none
 
 
 -- should satisfy the property if Core.Ty.ty_match n τ1 τ2 = some σ -> τ1[σ] = τ2
 -- all variables above n are untouchables as they are bound
+-- TODO: Depricate this function and make use of unify?
 def Core.Ty.ty_match (n : Nat) : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
-| t#v, τ =>
-  if v < n then
-  return ⟨λ x => if x == v then .su τ else .su t#v⟩
-  else Subst.id Core.Ty
-| gt#x, gt#y => if x == y then return Subst.id Core.Ty else none
-| (A -:> B), (A' -:> B')
-| (.app A B), (.app A' B') => do
-  let σ1 <- Core.Ty.ty_match n A A'
-  let σ2 <- Core.Ty.ty_match n B B'
-  return (σ1 ∘ σ2)
-| .eq K A B, .eq K' A' B' => do
-  if K == K' then
-  let σ1 <- Core.Ty.ty_match n A A'
-  let σ2 <- Core.Ty.ty_match n B B'
-  return (σ1 ∘ σ2)
-  else none
-| _, _ => none
+  := Core.Ty.unify
+-- | t#v, τ =>
+--   if v < n then
+--   return ⟨λ x => if x == v then .su τ else .su t#v⟩
+--   else Subst.id Core.Ty
+-- | gt#x, gt#y => if x == y then return Subst.id Core.Ty else none
+-- | (A -:> B), (A' -:> B')
+-- | (.app A B), (.app A' B') => do
+--   let σ1 <- Core.Ty.ty_match n A A'
+--   let σ2 <- Core.Ty.ty_match n B B'
+--   return (σ1 ∘ σ2)
+-- | .eq K A B, .eq K' A' B' => do
+--   if K == K' then
+--   let σ1 <- Core.Ty.ty_match n A A'
+--   let σ2 <- Core.Ty.ty_match n B B'
+--   return (σ1 ∘ σ2)
+--   else none
+-- | _, _ => none
 
 
 
 #eval do
   let σ <- Core.Ty.ty_match 0 (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
-  return (t#0)[σ]
+  let σ' <- Core.Ty.unify (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
+  return ((t#0)[σ], (t#0)[σ'])
 
 
 def find_matching_insts (τ : Core.Ty) : Core.GlobalEnv -> List String
@@ -138,32 +143,32 @@ def check_synth_type (G : Core.GlobalEnv) (τ : Core.Ty) : Option Unit :=
   if check_class_type G τ || is_eq_type τ then return () else none
 
 
-theorem Ty.add_sur {T1 T2 : Core.Ty} (r : Ren Core.Ty) : T1 = T2 -> T1⟨r⟩ = T2⟨r⟩
-  := by intro h; subst h; simp
+-- theorem Ty.add_sur {T1 T2 : Core.Ty} (r : Ren Core.Ty) : T1 = T2 -> T1⟨r⟩ = T2⟨r⟩
+--   := by intro h; subst h; simp
 
-theorem Ty.sub_act_eq_mpr {T: Core.Ty} {σ1 σ2 : Subst Core.Ty}:
-  (∀ i : Nat,  (σ1.act i) = (σ2.act i)) -> T[σ1] = T[σ2]
-:= by
-  intro h
-  induction T generalizing σ1 σ2 <;> simp
-  case _ i => replace h := h i; simp [h]
-  all_goals try (case _ ih1 ih2 => apply And.intro; apply ih1 h; apply ih2 h)
-  case _ ih =>
-    have lem : ∀ i : Nat, (σ1.lift.act i) = (σ2.lift.act i) := by
-      intro i; simp;
-      cases i <;> simp
-      case _ i =>
-      replace h := h i; apply congrArg;
-      generalize z1def : σ1.act i = z1 at *
-      generalize z2def : σ2.act i = z2 at *
-      subst h; simp
-    replace ih := @ih σ1.lift σ2.lift (by intro i; replace lem := lem i; apply lem); simp at ih; apply ih
+-- theorem Ty.sub_act_eq_mpr {T: Core.Ty} {σ1 σ2 : Subst Core.Ty}:
+--   (∀ i : Nat,  (σ1.act i) = (σ2.act i)) -> T[σ1] = T[σ2]
+-- := by
+--   intro h
+--   induction T generalizing σ1 σ2 <;> simp
+--   case _ i => replace h := h i; simp [h]
+--   all_goals try (case _ ih1 ih2 => apply And.intro; apply ih1 h; apply ih2 h)
+--   case _ ih =>
+--     have lem : ∀ i : Nat, (σ1.lift.act i) = (σ2.lift.act i) := by
+--       intro i; simp;
+--       cases i <;> simp
+--       case _ i =>
+--       replace h := h i; apply congrArg;
+--       generalize z1def : σ1.act i = z1 at *
+--       generalize z2def : σ2.act i = z2 at *
+--       subst h; simp
+--     replace ih := @ih σ1.lift σ2.lift (by intro i; replace lem := lem i; apply lem); simp at ih; apply ih
 
 
 
-partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.TyEnv) (τ : Core.Ty) :
+partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.TyEnv) (eG : Core.Ppcc.EqGraph G Δ Γ) (τ : Core.Ty) :
   TM ((t : Core.Term) ×' (τ' : Core.Ty) ×' (G&Δ, Γ ⊢ t : τ')) := do
-  Option.toTM "synth_term' check_synth type" $ check_synth_type G τ
+  Option.toTM "synth_term' check_synt_type" $ check_synth_type G τ
   match h : Γ.findIdx? (· == τ) with
   | some i =>
     match h1 : τ.infer_kind G Δ with
@@ -175,7 +180,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
            · apply Core.infer_kind_sound h1⟩
     | _ => .error $ "synth_term'" ++ τ.repr max_prec ++ "is not kind ★"
   | none =>
-    match h : Core.Synth.synth_coercion_term G Δ Γ τ with
+    match h : Core.Synth.synth_coercion_term G Δ Γ eG τ with
     | some t =>
       return ⟨t, τ, by replace h := Core.Synth.synth_coercion_term_sound h; apply h⟩
     | none =>
@@ -195,7 +200,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
                    && (List.range tys'.1).all ((R.fv ·)) && Ts.all (Core.Ty.data? Core.DataConst.opn G ·)
               then
                 let Ts' := Ts[σ]
-                let ts' := Ts'.map (Core.Ty.synth_term' G Δ Γ ·)
+                let ts' := Ts'.map (Core.Ty.synth_term' G Δ Γ eG ·)
 
                 let ts <- ts'.sequence
                 if h : (ts.map (λ x => x.2.1) == Ts') then
@@ -255,7 +260,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
 
 
                 let Ts'' : Vec Core.Ty nc := Ts'[σsE'']
-                let ts <- (Ts''.map (Core.Ty.synth_term' G Δ Γ ·)).sequence
+                let ts <- (Ts''.map (Core.Ty.synth_term' G Δ Γ eG ·)).sequence
 
                 if ets : (ts.map (λ x => x.2.1) == Ts'') then
                   let targs := ts.map (·.fst)
@@ -305,12 +310,13 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
           ++ "G: " ++ G.repr max_prec ++ Std.Format.line
           ++ "Δ: " ++ Δ.repr max_prec ++ Std.Format.line
           ++ "Γ: " ++ Γ.repr max_prec ++ Std.Format.line
-          -- ++ "eGraph: " ++ repr eGraph
+          ++ "eGraph: " ++ repr eG
 
 
 def Core.Ty.synth_term (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.TyEnv) (τ : Core.Ty)
   : TM ((t : Core.Term) ×' (G&Δ, Γ ⊢ t : τ)) := do
-  let ⟨t, τ', j⟩ <- Core.Ty.synth_term' G Δ Γ τ
+  let eG <- Option.toTM "synth_term EqGraph" $ Core.Synth.build_eq_graph G Δ Γ
+  let ⟨t, τ', j⟩ <- Core.Ty.synth_term' G Δ Γ eG τ
   if h : τ == τ' then
   return by simp at h; subst h; constructor; apply j;
   else .error "synth_term τ≠τ'"
@@ -385,8 +391,8 @@ def Surface.Term.type_directed_translate
     let KsU <- Option.toTM ("translation ctor kind check τU " ++ τU.repr max_prec) $ (τU.map (Core.Ty.infer_kind G Δ ·)).sequence
     let σ : Subst Core.Ty := (τU ++ τE).list.reverse.map su ++ Subst.id Core.Ty
     if ((n == n' && m' == 0) && x == x') && p == 0 && KsU.beq Ks1 && m == m' && (R[σ].infer_kind G Δ).isEqSome (★) then
-
-      let ιs := Ts[σ].map (λ x => Core.Ty.synth_term' G Δ Γ x)
+      let eG <- Option.toTM "type_directed_translate EqGraph" $ Core.Synth.build_eq_graph G Δ Γ
+      let ιs := Ts[σ].map (λ x => Core.Ty.synth_term' G Δ Γ eG x)
       match ιs.sequence with
       | .ok ιs =>
         if h : ιs.map (·.2.1) == Ts[σ] then
