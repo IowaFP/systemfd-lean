@@ -70,39 +70,40 @@ theorem erasure_pattern_match {ctors : Vec Constructor m} {pm : Pattern m} :
         rw[←hcp] 
         exact .cons htl' rfl rfl
 
+-- TODO: refactor into tactics
 @[simp]
-theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
+theorem Subst.erase_append {a : Action Term} {σ : Subst Term} :
+  ‖a :: σ‖ = ‖a‖ :: ‖σ‖  := by 
+  simp[Erasure.erase, Action.erase]
+  cases a <;> simp[Subst.erase, Subst.cons] 
+          <;> funext n <;> split <;> split
+  case _ n _ heq => 
+    simp at heq
+    simp[heq]
+  case _ n _ heq =>
+    simp at heq
+    split <;> grind only
+  case _ _ _ _ heq => cases heq
+  case _ _ _ _ heq =>
+    simp at heq
+    simp[heq]
+  case _ _ _ _ heq => cases heq
+  case _ _ _ _ heq => 
+    simp at heq
+    simp[heq]
+  case _ _ _ heq =>
+    simp at heq
+    simp[heq]
+  case _ _ _ heq =>
+    simp at heq
+    simp[heq]
+
+@[simp]
+theorem Subst.erase_cons {l : List (Action Term)} {σ : Subst Term} :
   ‖l ++ σ‖  = ‖l‖ ++ ‖σ‖ := by 
   induction l
   trivial
-  case _ _ tail ih =>
-    simp[Subst.cons, Erasure.erase, Subst.erase]
-    funext n
-    split <;> split
-    case _ _ heq =>
-      cases heq
-      simp[Action.erase]
-    case _ k _ _ heq =>
-      have hs : re k = ‖(re k : Action Term)‖ := by rfl 
-      rw[hs, ←heq]
-      simp[Erasure.erase, Action.erase]
-      split
-      case _ heq =>
-        -- rw[heq]
-        sorry
-      case _ heq =>
-       sorry
-      -- simp[←ih]
-    case _ _ heq => 
-      cases heq
-      sorry
-      -- simp
-    case _ k _ _ heq =>
-      have hs : su k.erase = ‖su k‖ := by rfl 
-      rw[hs, ←heq]
-      simp
-      sorry
-      -- simp[←ih]
+  case _ _ tail ih => simp[ih]
 
 theorem erasure_data_subst {bs : Fun.Vec Term n} : 
   t2 = (bs i)[Constructor.subst_type ctors ++ LeanSubst.Subst.id Ty][Constructor.subst ctors ++ LeanSubst.Subst.id Term]
@@ -117,7 +118,7 @@ theorem erasure_data_subst {bs : Fun.Vec Term n} :
   subst ts
   congr 1 
   rw[←Constructor.erase_subst]
-  apply Subst.erase_append
+  apply Subst.erase_cons
 
 theorem erasure_openm_subst {Ts1 : Vec Ty m1} {Ts2 : Vec Ty m2} {b' b : Term} :
   b' = b[Constructor.subst_type ctors ++ Ts2.list.reverse.map su ++ Ts1.list.reverse.map su ++ Subst.id Ty][Constructor.subst ctors ++ Subst.id Term] →
@@ -132,4 +133,4 @@ theorem erasure_openm_subst {Ts1 : Vec Ty m1} {Ts2 : Vec Ty m2} {b' b : Term} :
   congr 1
   rw[←Constructor.erase_subst]
   subst ts
-  apply Subst.erase_append 
+  apply Subst.erase_cons 
