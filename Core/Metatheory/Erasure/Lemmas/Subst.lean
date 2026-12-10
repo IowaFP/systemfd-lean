@@ -12,52 +12,11 @@ open LeanSubst
 
 namespace Core
 
-theorem erasure_append_weaken {σ1 σ2 : Subst Term} {a : Action Term} {t : Term} :
-  ‖t[σ1]‖ = ‖t[σ2]‖ → ‖t[a :: σ1]‖ =  ‖t[a :: σ2]‖ := by
-  intros h
-  induction t with
-  | var x => 
-    simp
-    simp at h
-    generalize x1def : σ1.act x = x1
-    generalize x2def : σ2.act x = x2
-    rw[x1def, x2def] at h
-    rcases x1 <;> rcases x2 <;> simp at h
-    repeat sorry
-  | _ => sorry
-  -- induction ℓ with
-  -- | nil => simp[h]
-  -- | cons hd tl ih =>
-    -- match t with
-    -- | #x =>
-    --   simp[Erasure.erase]
-    --   sorry
-    -- | .mtch n m vm pmn vn =>
-    --   simp
-    --   sorry
-    -- | _ => sorry
-  --
-theorem erasure_cons_weaken {σ1 σ2 : Subst Term} (ℓ : List Nat) (t : Term) :
-  ‖t[σ1]‖ = ‖t[σ2]‖ → ‖t[ℓ ++ σ1]‖ =  ‖t[ℓ ++ σ2]‖ := by
-  intros h
-  induction ℓ with
-  | nil => simp[h]
-  | cons hd tl ih =>
-    simp[erasure_append_weaken ih]
-
-theorem erasure_hcompose_weaken (σ1 σ2 : Subst Term) (τ : Subst Ty) : {t : Term} →
-  ‖t[σ1]‖ = ‖t[σ2]‖ → ‖t[σ1 ◾τ]‖ =  ‖t[σ2 ◾τ]‖
-| _ => sorry
-
-theorem erasure_compose_ren_right_weaken (σ1 σ2 : Subst Term) (τ : Subst Ty) : {t : Term} →
-  ‖t[σ1]‖ = ‖t[σ2]‖ → ‖t[σ1 ◾τ]‖ =  ‖t[σ2 ◾τ]‖
-| _ => sorry
-
-theorem erasure_mtch_weaken
+theorem erasure_lift_weaken
   {σ1 σ2 : Subst Term} 
-  (ℓ : List Nat) (r : Ren Term) (q : Subst Ty) (t : Term) :
+  (n : Nat) (t : Term) :
   ‖t[σ1]‖ = ‖t[σ2]‖ →
-  ‖t[(ℓ ++ σ1 ∘ r) ◾ q]‖  = ‖t[(ℓ ++ σ2 ∘ r) ◾ q]‖ := by 
+  ‖t[(σ1.lift n)]‖  = ‖t[σ2.lift n]‖ := by 
   sorry
 
 theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
@@ -99,8 +58,15 @@ theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   · funext
     apply erasure_hcompose_ren
   · funext k
-    apply erasure_mtch_weaken
-    apply erasure_hcompose_ren
+    let lem1 := erasure_lift_weaken
+      (n := (pmn k).bind)
+      (t := vn k)
+      (erasure_hcompose_ren (σ := σ) (r := r))
+    simp at lem1
+
+    sorry
+    -- apply erasure_mtch_weaken
+    -- apply erasure_hcompose_ren
 
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
   ‖pmn.smap σ‖ = ‖pmn‖
@@ -179,22 +145,25 @@ theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   · funext
     apply erasure_hcompose
   · funext k
-    -- generalize hs : (0..(pmn k).bind ++ (σ ◾ τ) ∘ Ren.add Term (pmn k).bind) = s
-    -- let lem1 := erasure_hcompose
-    --     (σ := σ.lift (pmn k).bind ◾(@Subst.add Ty (pmn k).bind_type))
-    --     (t := vm k)
-    -- simp[LeanSubst.smap, Erasure.erase] at lem1
-    -- simp[LeanSubst.smap]
-    -- simp at lem3
-    sorry
--- | #x => by
---   simp
+    generalize hs : (0.._ ++ (σ ◾ τ) ∘ Ren.add Term _) = s
+    generalize hs' : (0.._ ++ σ ∘ Ren.add Term _) = s'
+    let lem1 := erasure_hcompose
+      (σ := s) (t := vm k)
+    let lem2 := erasure_hcompose
+      (σ := s') (t := vm k)
+    simp at lem1
+    simp at lem2
+    simp[lem1, lem2]
+    subst s
+    subst s'
+    let lem3 := erasure_lift_weaken
+      (σ1 := σ ◾ τ) (σ2 := σ) 
+      (n := (pmn k).bind)
+      (t := vm k)
+      (erasure_hcompose (σ := σ) (τ := τ))
+    simp at lem3
+    simp[lem3]
 
-
---   sorry`
--- | _ => sorry
-
--- set_option pp.notation false
 theorem erasure_smap (σ : Subst Term) (t : Term) :
   ‖t[σ]‖ = ‖t‖[‖σ‖]   :=
   match t with
