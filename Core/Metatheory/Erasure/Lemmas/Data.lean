@@ -79,7 +79,6 @@ theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
     simp[Subst.cons, Erasure.erase, Subst.erase]
     funext n
     split <;> split
-    -- TODO: maybe combine re + su cases somehow?
     case _ _ heq =>
       cases heq
       simp[Action.erase]
@@ -87,7 +86,12 @@ theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
       have hs : re k = ‖(re k : Action Term)‖ := by rfl 
       rw[hs, ←heq]
       simp[Erasure.erase, Action.erase]
-      sorry
+      split
+      case _ heq =>
+        rw[heq]
+        sorry
+      case _ heq =>
+       sorry
       -- simp[←ih]
     case _ _ heq => 
       cases heq

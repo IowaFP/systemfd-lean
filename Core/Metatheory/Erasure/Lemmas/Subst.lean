@@ -12,6 +12,45 @@ open LeanSubst
 
 namespace Core
 
+theorem erasure_append_weaken {σ1 σ2 : Subst Term} {a : Action Term} {t : Term} :
+  ‖t[σ1]‖ = ‖t[σ2]‖ → ‖t[a :: σ1]‖ =  ‖t[a :: σ2]‖ := by
+  intros h
+  sorry
+  -- induction ℓ with
+  -- | nil => simp[h]
+  -- | cons hd tl ih =>
+  --   match t with
+  --   | #x =>
+  --     simp[Erasure.erase]
+  --     sorry
+  --   | .mtch n m vm pmn vn =>
+  --     simp
+  --     sorry
+  --   | _ => sorry
+  --
+theorem erasure_cons_weaken {σ1 σ2 : Subst Term} (ℓ : List Nat) (t : Term) :
+  ‖t[σ1]‖ = ‖t[σ2]‖ → ‖t[ℓ ++ σ1]‖ =  ‖t[ℓ ++ σ2]‖ := by
+  intros h
+  induction ℓ with
+  | nil => simp[h]
+  | cons hd tl ih =>
+    simp[erasure_append_weaken ih]
+
+theorem erasure_hcompose_weaken (σ1 σ2 : Subst Term) (τ : Subst Ty) : {t : Term} →
+  ‖t[σ1]‖ = ‖t[σ2]‖ → ‖t[σ1 ◾τ]‖ =  ‖t[σ2 ◾τ]‖
+| _ => sorry
+
+theorem erasure_compose_ren_right_weaken (σ1 σ2 : Subst Term) (τ : Subst Ty) : {t : Term} →
+  ‖t[σ1]‖ = ‖t[σ2]‖ → ‖t[σ1 ◾τ]‖ =  ‖t[σ2 ◾τ]‖
+| _ => sorry
+
+theorem erasure_mtch_weaken
+  {σ1 σ2 : Subst Term} 
+  (ℓ : List Nat) (r : Ren Term) (q : Subst Ty) (t : Term) :
+  ‖t[σ1]‖ = ‖t[σ2]‖ →
+  ‖t[(ℓ ++ σ1 ∘ r) ◾ q]‖  = ‖t[(ℓ ++ σ2 ∘ r) ◾ q]‖ := by 
+  sorry
+
 theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   ‖t[σ ◾ r]‖ = ‖t[σ]‖
 | #x => by 
@@ -51,7 +90,8 @@ theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   · funext
     apply erasure_hcompose_ren
   · funext k
-    sorry
+    apply erasure_mtch_weaken
+    apply erasure_hcompose_ren
 
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
   ‖pmn.smap σ‖ = ‖pmn‖
