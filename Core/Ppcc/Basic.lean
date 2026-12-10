@@ -596,8 +596,11 @@ def EqGraph.ask (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv) (eG : E
       none
 
 -- Rebuild the graph to saturage equalities. This saturation process is not (/cannot be) done during process_equation above
-def EqGraph.rebuild {G : GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : EqGraph G Δ Γ) : Option (EqGraph G Δ Γ) := do
-  eG.nodes.foldrM (init := eG) (λ n acc => do
+-- partial becuase we cannot yet prove that this really reacges a fixed point.
+partial def EqGraph.rebuild {G : GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : EqGraph G Δ Γ) : Option (EqGraph G Δ Γ) := do
+  let addedEqn := false
+  let eG' <- eG.nodes.foldrM (init := eG) (λ n acc => do
+
     -- go over each of the nodes in the equality graph
     -- and check if n and the other node's equiv class are syntactically the same
     let ns := eG.nodes
@@ -612,10 +615,13 @@ def EqGraph.rebuild {G : GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG
         by simp at h; rcases h with ⟨e1, e2⟩; subst e1; subst e2
            let ⟨symm_c', symm_j'⟩ := EqGraph.symm G wf Δ Γ c' K n'.ty n'_rep j'
            let ⟨c_symm_c', c_symm_c'_j⟩ := EqGraph.seq G wf Δ Γ c symm_c' K n.ty n'_rep n'.ty j symm_j'
+           let addedEqn := true
            apply acc'.process_equation G wf Δ Γ K n.ty n'.ty ⟨c_symm_c', c_symm_c'_j⟩
       else return acc')
     )
 
-
+    if addedEqn then
+    EqGraph.rebuild wf eG'
+    else return eG'
 
 end Core.Ppcc

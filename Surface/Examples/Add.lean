@@ -34,26 +34,33 @@ def benv_ord : GlobalEnv := [
 
   ]
 
-#eval benv_ord
-#eval  Translation.translate_SI benv_ord
-#eval do
-  let benv' <- (Translation.translate_SI benv_ord)
-  Translation.translate_IC benv'
+-- #eval benv_ord
+-- #eval  Translation.translate_SI benv_ord
+-- #eval do
+--   let benv' <- (Translation.translate_SI benv_ord)
+--   Translation.translate_IC benv'
 
-#eval (do
+#guard (do
   let benv' <- (Translation.translate_SI benv_ord)
   let benv' <- Translation.translate_IC benv'
   let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
   let ZeroPlusThree <- Translation.Core.Ty.synth_term  benv' [] [] (((gt#"Add" • (gt#"Zero")) • three) • three)
-  return ZeroPlusThree.1)
+  return ZeroPlusThree.1).isOk
 
-#eval (do
+#guard (do
   let benv' <- (Translation.translate_SI benv_ord)
   let benv' <- Translation.translate_IC benv'
   let one : Core.Ty := gt#"Succ" • gt#"Zero"
   let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
   let OnePlusThree <- Translation.Core.Ty.synth_term  benv' [] [] (((gt#"Add" • one) • three) • (gt#"Succ" • three))
-  return OnePlusThree.1)
+  return OnePlusThree.1).isOk
 
+#guard (do
+  let benv' <- (Translation.translate_SI benv_ord)
+  let benv' <- Translation.translate_IC benv'
+  let one : Core.Ty := gt#"Succ" • gt#"Zero"
+  let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
+  let OnePlusThree <- Translation.Core.Ty.synth_term  benv' [] [] (((gt#"Add" • one) • three) • three)
+  return OnePlusThree.1).isNotOk
 
 end Surface.Examples.Add

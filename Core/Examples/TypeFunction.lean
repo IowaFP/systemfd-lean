@@ -122,6 +122,7 @@ def fnot := Λ[★]λ[(gt#"F" • gt#"Int") • t#0]λ[t#0]
 --         --  sym h2 ; e3 ; k2
 
 
+
 --         let R' := e.infer_type TypeFunCtx (ζ ++ Δ) Γ
 --         return (ζ++Δ, Γ, e, R', R⟨Ren.add Ty ζ.length⟩, R' == R⟨Ren.add Ty ζ.length⟩)
 
@@ -209,10 +210,24 @@ some ([★, ★, ★, ★],
           let eG <- Core.Synth.EqGraph.process_tyenv TypeFunCtx wf (ζ ++ Δ) Γ
           -- let ⟨η, _⟩ <- eG.ask TypeFunCtx wf (ζ ++ Δ) Γ ★ (gt#"Maybe" • t#1) (gt#"Maybe" • t#3)
           -- let ⟨η, _⟩ <- eG.ask TypeFunCtx wf (ζ ++ Δ) Γ ★ (t#6) (t#6)
-          let ⟨rep_T1, _,_ ,_⟩ <- eG.get_rep_view wf ((gt#"F" • t#3) • t#2)
-          let ⟨rep_T2, _,_ ,_⟩ <- eG.get_rep_view wf ((gt#"F" • t#1) • t#0)
+          let T1 := (gt#"F" • t#3) • t#2
+          let T2 := (gt#"F" • t#1) • t#0
+          let ⟨rep_T1, K1, c1, j1⟩ <- eG.get_rep_view_or_same wf T1
+          let ⟨rep_T2, K2, c2, j2⟩ <- eG.get_rep_view_or_same wf T2
 
-          return (repr (Δ ++ ζ), repr Γ,repr eG, repr rep_T1, repr rep_T2)
+
+          let t1 := Term.cast t#0 c1 #3
+          let t2 := Term.cast t#0 c2 #0
+          let τ1 := t1.infer_type TypeFunCtx (ζ ++ Δ) Γ
+          let τ2 := t2.infer_type TypeFunCtx (ζ ++ Δ) Γ
+
+          let eG' := Core.Synth.improvement wf eG
+          return (repr T1, repr rep_T1, repr τ1,
+                  Std.Format.line,
+                  repr T2, repr rep_T2, repr τ2,
+                  Std.Format.line,
+                  repr eG')
+          -- return (repr (Δ ++ ζ) ++ Std.Format.line, repr Γ++ Std.Format.line,repr eG ++ Std.Format.line, repr τ1 ++ Std.Format.line, repr τ2 ++ Std.Format.line)
         | none => none
 
       else none

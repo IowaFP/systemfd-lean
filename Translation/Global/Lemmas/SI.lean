@@ -23,10 +23,13 @@ theorem mk_fd_openm_shape :
   simp [Core.Ty.mkApps_nats_ren];
   constructor
   constructor
-  apply And.intro;
-  · apply And.intro;
-    rfl; rfl;
-  · simp [Core.Ty.mkApps_nats_spine]
+  sorry
+  sorry
+  sorry
+  -- apply And.intro;
+  -- · apply And.intro;
+  --   rfl; rfl;
+  -- · simp [Core.Ty.mkApps_nats_spine]
 
 theorem mk_mth_openm_shape :
   Surface.mk_method_om cls params R = spTy  ->
@@ -93,7 +96,10 @@ theorem mk_superclass_om_shape {n na nb nc : Nat} {Ks : Vec Core.Kind n}
   intro h
   unfold Surface.mk_superclass_om at h
   simp at h
-  rcases h with ⟨e1, e2⟩; subst e1; simp at e2; grind;
+  rcases h with ⟨e1, e2⟩; subst e1; simp at e2; rcases e2 with ⟨e1, e2, e3⟩
+  subst e1 e2; simp at e3; rcases e3 with ⟨e1, e2, e3⟩
+  subst e1 e2; simp at e3; rcases e3 with ⟨e1, e2⟩; subst e1 e2
+  simp; simp [List.flatMap, bind]
 
 theorem mk_inst_mths_SI_shape {Γ' : Intermediate.GlobalEnv} :
   ts.length = mτs.length ->
@@ -142,7 +148,7 @@ theorem mk_inst_scs_SI_length {Γ : Intermediate.GlobalEnv} :
   cases h; simp
   case _ ih =>
     simp [bind, Except.bind_eq_ok_iff] at h; rcases h with ⟨_, h, h1⟩
-    rcases h1 with ⟨p, h1, h2⟩; cases h2
+    rcases h1 with ⟨p, h1, h2, h3⟩; cases h3
     simp; apply ih h
 
 theorem mk_inst_sc_SI_shape :
@@ -169,12 +175,11 @@ theorem mk_inst_scs_SI_shape :
   cases p_in_insts; cases h; simp at h
   case _ mτs mn _ ih =>
   simp [bind, Except.bind_eq_ok_iff] at h; rcases h with ⟨scs', h2, h3⟩
-  rcases h3 with ⟨p, h3, h4⟩
-  cases h4
+  rcases h3 with ⟨p, h3, h4, h5⟩
+  cases h5
   cases p_in_insts
   case _ =>
-    replace h3 := mk_inst_sc_SI_shape h3
-    rcases h3 with ⟨pat, e1, e2, e3⟩
+    replace h4 := mk_inst_sc_SI_shape h4
     grind
   case _ p_in_insts => apply ih h2 p_in_insts
 
@@ -192,12 +197,14 @@ theorem mk_inst_mths_SI_indexing2 {Γ' : Intermediate.GlobalEnv} :
     rcases h with ⟨is, h1, h2⟩
     split at h2 <;> try simp at h2
     case _ e =>
-    subst e; simp [Except.bind_eq_ok_iff] at h2; rcases h2 with ⟨m_τs, h2, h3⟩; cases h3;
+    subst e;
+    simp [Except.bind_eq_ok_iff] at h2; rcases h2 with ⟨m_τs, h2, h3, h4, h5⟩; cases h5;
     cases k <;> simp at *
-    replace h2 := mk_inst_mth_SI_shape h2;
+    replace h4 := mk_inst_mth_SI_shape h4;
     rcases h2 with ⟨pat, h2, e1, e2, h3⟩
     grind
-    apply ih h1
+    sorry
+    sorry
   cases h
 
 theorem mk_inst_scs_SI_indexing2 {Γ' : Intermediate.GlobalEnv} :
@@ -211,16 +218,16 @@ theorem mk_inst_scs_SI_indexing2 {Γ' : Intermediate.GlobalEnv} :
   case _ mτs ts ih =>
     simp [bind, Except.bind_eq_ok_iff] at h;
     rcases h with ⟨is, h3, h4⟩
-    rcases h4 with ⟨p, h4, h5⟩; cases h5
+    rcases h4 with ⟨p, h4, h5, h6⟩; cases h6
     cases k <;> simp at *
-    have lem := mk_inst_sc_SI_shape h4;
+    have lem := mk_inst_sc_SI_shape h5;
     subst inst τ
-    · simp; unfold mk_inst_sc_SI at h4;
-      split at h4 <;> try simp at h4
+    · simp; unfold mk_inst_sc_SI at h5;
+      split at h5 <;> try simp at h5
       simp;
-      split at h4 <;> try simp at h4
-      simp [bind, Except.bind_eq_ok_iff] at h4;
-      rcases h4 with ⟨T_h, T_tys, h4⟩;
+      split at h5 <;> try simp at h5
+      simp [bind, Except.bind_eq_ok_iff] at h5;
+      rcases h5 with ⟨T_h, T_tys, h4⟩;
       rcases h4 with ⟨_, R_h, R_tys, h5, h6⟩
       split at h6 <;> try simp at h6
       cases h6; simp

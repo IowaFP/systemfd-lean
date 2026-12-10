@@ -59,7 +59,9 @@ theorem synth_coercion_sound {G : Core.GlobalEnv} :
   case _ K _ j1 j2 =>
   rcases h with ⟨e, h⟩
   subst e; exists K
-  replace h := Core.Synth.synth_coercion_term_sound h
+  simp [Option.bind_eq_some_iff] at h
+  rcases h with ⟨eG, h1, h2⟩
+  replace h := Core.Synth.synth_coercion_term_sound h2
   replace j1 := Core.infer_kind_sound j1
   replace j2 := Core.infer_kind_sound j2
   apply And.intro h
@@ -70,8 +72,8 @@ theorem synth_term_sound {G : Core.GlobalEnv} {j : G&Δ, Γ ⊢ t : τ}:
   G&Δ, Γ ⊢ t : τ
 := by
   intro h;
-  simp [Core.Ty.synth_term, bind, Except.bind_eq_ok_iff] at h;
-  rcases h with ⟨⟨t, τ', j⟩, h2, h3⟩
+  simp [Core.Ty.synth_term, bind, Except.bind_eq_ok_iff, Option.toTM_some_eq_ok_iff] at h;
+  rcases h with ⟨eG, h1, t', τ, j, h2, h3⟩
   split at h3 <;> try simp at h3
   case _ h =>
   simp at h; subst h
@@ -190,17 +192,18 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
 
   case _ τ _ _ _ _ τU τE _ _ x _ Ks1 Ks2 nc Ts R lk => -- overloading openm
     simp [bind, Except.bind_eq_ok_iff, Option.toTM_some_eq_ok_iff] at h; rcases h with ⟨KsU, h1, h⟩
+    rcases h with ⟨h, e, h4⟩
+    rcases h with ⟨eG, h5, h⟩
     split at h <;> try simp at h
     case _ ιs h3 =>
-    rcases h with ⟨h, e⟩
-    rcases h with ⟨h, h4⟩
+    rcases h with ⟨h, e'⟩
     simp [Functor.map, Except.map_eq_ok_iff] at h; rcases h with ⟨c, h⟩
     simp [Option.toTM_some_eq_ok_iff] at h; rcases h with ⟨h, e⟩; subst e
     replace h := synth_coercion_sound h
     rcases h with ⟨K, h7, h8, h9⟩;
-    rcases e with ⟨⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩, e6⟩, e7⟩; subst e1 e2 e3 e4; simp [Vec.beq_iff_eq] at e5;
+    rcases e with ⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩, e6⟩; subst e1 e2 e3 e4; simp [Vec.beq_iff_eq] at e5;
     subst e5 e6;
-    replace e7 := Core.infer_kind_sound e7;
+    replace e7 := Core.infer_kind_sound h4;
     replace lk1 := lookup_openm_implies_lookup_spine_type lk
     replace lk' := Core.EntryWf.from_lookup wf lk; cases lk'; case _ lk2 lk' =>
     cases lk2; case _ Ks2 _ _ _ _ _ h9 h10 h11 h12 h13 =>
@@ -218,7 +221,7 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
     · intro i; replace h3 := Vec.traverse_eq_pure_iff_getElem_TM h3 i;
       generalize zdef : ιs[i] = ι at *;
       rcases ι with ⟨t, τ, j⟩
-      simp [Vec.to_get_elem, zdef]; simp [<-h4]; rw [zdef]; simp; apply j
+      simp [Vec.to_get_elem, zdef]; simp [<-e']; rw [zdef]; simp; apply j
     · simp
     · simp
     · simp; replace lk := lookup_openm_implies_scrutinees_open_type wf lk'; apply lk
@@ -275,7 +278,7 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
     simp at lk
     case _ m n =>
     simp at lk; simp [Option.isSome_iff_ne_none, Option.ne_none_iff_exists] at lk;
-    rcases lk with ⟨⟨_, lk⟩, τs_ty⟩; symm at lk;
+    rcases lk with ⟨⟨_, _, _, check_ex⟩, τs_ty⟩; symm at check_ex;
     apply Core.Typing.mtch (S := τs) (ss := ss'.to) (ps := pats) (ts := bs'.to) (ζ := (ΔsΓs.map (·.1)).to) (ξ := (ΔsΓs.map (·.2)).to)
     · intro i; apply ih1; simp [h1] at h2; replace h1 := Vec.traverse_eq_pure_iff_getElem_TM h2 i;
       simp at h1; simp [<-Vec.to_get_elem] at h1; apply h1
@@ -301,7 +304,7 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
       simp [<-fdef] at lem; simp [<-Vec.to_get_elem] at lem; simp [<-Vec.get_to] at lem;
       apply lem
     intro q h;
-    have lem := Core.pattern_exhaustive_sound (ps := pats.to) wf h lk
+    have lem := Core.pattern_exhaustive_sound (ps := pats.to) wf h check_ex
     simp [Vec.get_to] at lem; apply lem
 
   case _ ih => -- annot
