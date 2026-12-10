@@ -12,12 +12,41 @@ open LeanSubst
 
 namespace Core
 
-theorem erasure_lift_weaken
-  {σ1 σ2 : Subst Term} 
-  (n : Nat) (t : Term) :
-  ‖t[σ1]‖ = ‖t[σ2]‖ →
-  ‖t[(σ1.lift n)]‖  = ‖t[σ2.lift n]‖ := by 
-  sorry
+@[simp]
+theorem Term.erasure_sub_append {σ : Subst Term} {a : Action Term} :
+  ‖a :: σ‖ = ‖a‖ :: ‖σ‖ := by
+  dsimp[Erasure.erase, Subst.erase]
+  congr
+  funext n
+  split <;> split
+  repeat sorry
+
+theorem Term.erasure_sub_cons {σ : Subst Term} : {ℓ : List Nat}  →
+  ‖ℓ ++ σ‖ = ℓ ++ ‖σ‖
+| .nil => by simp
+| .cons h tl => by
+  generalize hs : tl ++ ‖σ‖ = s
+  let lem1 := Term.erasure_sub_cons (ℓ := tl) (σ := σ) 
+  simp[Subst.append_ren_cons, lem1]
+  congr
+
+theorem Term.erasure_sub_compose {σ1 σ2 : Subst Term}:
+  ‖σ1 ∘ σ2‖  = ‖σ1‖ ∘ ‖σ2‖ := by 
+  dsimp[Erasure.erase, Subst.erase]
+  simp[Subst.compose]
+  repeat sorry
+
+-- theorem erasure_lift_weaken
+--   {σ1 σ2 : Subst Term} 
+--   (n : Nat) (t : Term) :
+--   ‖t[σ1]‖ = ‖t[σ2]‖ →
+--   ‖t[(σ1.lift n)]‖ = ‖t[σ2.lift n]‖ := by
+--   intros h
+--   simp
+--   let lem1 := Term.erasure_sub_cons (ℓ := 0..n) (σ := σ1 ∘ Ren.add Term n)
+--   let lem2 := Term.erasure_sub_cons (ℓ := 0..n) (σ := σ2 ∘ Ren.add Term n)
+--   rw[lem1]
+--   let lem3 := Term.erasure_sub_compose (σ1 := σ1) (σ2 := σ2)
 
 theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   ‖t[σ ◾ r]‖ = ‖t[σ]‖
@@ -58,13 +87,13 @@ theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   · funext
     apply erasure_hcompose_ren
   · funext k
-    let lem1 := erasure_lift_weaken
-      (n := (pmn k).bind)
-      (t := vn k)
-      (erasure_hcompose_ren (σ := σ) (r := r))
-    simp at lem1
+    -- let lem1 := erasure_lift_weaken
+    --   (n := (pmn k).bind)
+    --   (t := vn k)
+    --   (erasure_hcompose_ren (σ := σ) (r := r))
+    -- simp at lem1
 
-    sorry
+    repeat sorry
     -- apply erasure_mtch_weaken
     -- apply erasure_hcompose_ren
 
@@ -156,13 +185,14 @@ theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
     simp[lem1, lem2]
     subst s
     subst s'
-    let lem3 := erasure_lift_weaken
-      (σ1 := σ ◾ τ) (σ2 := σ) 
-      (n := (pmn k).bind)
-      (t := vm k)
-      (erasure_hcompose (σ := σ) (τ := τ))
-    simp at lem3
-    simp[lem3]
+    repeat sorry
+    -- let lem3 := erasure_lift_weaken
+    --   (σ1 := σ ◾ τ) (σ2 := σ) 
+    --   (n := (pmn k).bind)
+    --   (t := vm k)
+    --   (erasure_hcompose (σ := σ) (τ := τ))
+    -- simp at lem3
+    -- simp[lem3]
 
 theorem erasure_smap (σ : Subst Term) (t : Term) :
   ‖t[σ]‖ = ‖t‖[‖σ‖]   :=
