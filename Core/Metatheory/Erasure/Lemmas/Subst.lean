@@ -23,6 +23,7 @@ theorem erasure_append_weaken {σ1 σ2 : Subst Term} {a : Action Term} {t : Term
     generalize x2def : σ2.act x = x2
     rw[x1def, x2def] at h
     rcases x1 <;> rcases x2 <;> simp at h
+    repeat sorry
   | _ => sorry
   -- induction ℓ with
   -- | nil => simp[h]

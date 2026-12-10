@@ -110,6 +110,7 @@ theorem lookup_erasure_singleton_some :
     intros h
     cases g with
     | defn s t' =>
+      simp[Erasure.erase, Global.erase]
       let ⟨hx1y, hx12, ha12, ht12⟩ := GlobalEnv.lookup_singleton_some_eq h
       rw[←hx12, ←hx1y, ht12]
       simp
@@ -135,6 +136,7 @@ theorem lookup_erasure_singleton_none :
     split <;> try simp
     case h_2 _ y t _ heq => 
       injection heq with head_eq tail_eq
+      simp[Erasure.erase, Global.erase] at head_eq
       split
       case _ hxy =>
         exfalso
@@ -203,4 +205,4 @@ theorem GlobalEnv.erasure_some_inst {G : GlobalEnv} {i : Nat} :
     induction G <;> try simp  
     case _ head tail ih =>
       intros h
-      simp[h, Erasure.erase]
+      simp[Erasure.erase, Global.erase, h]
