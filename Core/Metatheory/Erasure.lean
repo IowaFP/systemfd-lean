@@ -23,7 +23,7 @@ theorem erasure (wf : ⊢ G) :
 | @Red.defn G x A t hdf => .step (.defn (GlobalEnv.erasure_ty wf hdf))
 | .ctor1_congr (v := .appt _) (t := t) (t' := t') s
 | .app_congr (f := t) (f' := t') s => by
-  simp
+  simp[Erasure.erase, Term.erase]
   generalize h1 : ‖t‖  = et
   generalize h2 : ‖t'‖  = et'
   have ih := erasure wf s
@@ -38,7 +38,7 @@ theorem erasure (wf : ⊢ G) :
 | .apptc_congr1 _ | .apptc_congr2 _ | .cast_congr _ => .refl
 | .allc_congr s => .refl 
 | @Red.match_congr G m ss' n ps bs ss i st a => by
-    simp
+    simp[Erasure.erase, Term.erase]
     generalize hss : ‖ss i‖  = x
     generalize hss' : ‖ss' i‖ = x'
     let e := erasure wf st

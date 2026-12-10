@@ -88,7 +88,7 @@ theorem Subst.erase_append {l : List (Action Term)} {σ : Subst Term} :
       simp[Erasure.erase, Action.erase]
       split
       case _ heq =>
-        rw[heq]
+        -- rw[heq]
         sorry
       case _ heq =>
        sorry
