@@ -11,14 +11,14 @@ namespace Surface.Examples.OddEvenRel
 
 def benv_ord : GlobalEnv := [
 
-  -- instance Even n True => Odd (Succ n) True
+  -- instance Even n b => Odd (Succ n) b
   .instDecl "OddSuccR" ⟨2, #(★, ★), 1, #(★),
-            3, #(t#2 ~[★]~ (gt#"Succ" • t#0), t#1 ~[★]~ gt#"TrueT",
+            2, #(t#2 ~[★]~ (gt#"Succ" • t#0),
                 (gt#"EvenR" • t#0) • t#1), (gt#"OddR" • t#2) • t#1⟩ [],
 
-  -- instance Odd n True => Even (Suc n) True
+  -- instance Odd n b => Even (Suc n) b
   .instDecl "EvenSuccR" ⟨2, #(★, ★), 1, #(★),
-            3, #(t#2 ~[★]~ (gt#"Succ" • t#0), t#1 ~[★]~ gt#"TrueT",
+            2, #(t#2 ~[★]~ (gt#"Succ" • t#0),
                 (gt#"OddR" • t#0) • t#1), (gt#"EvenR" • t#2) • t#1⟩ [],
 
   -- instance Even Zero True
