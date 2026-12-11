@@ -12,7 +12,6 @@ open LeanSubst
 
 namespace Core
 
-
 theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
   ‖pmn.smap σ‖ = ‖pmn‖
 | 0, .nil => by rfl
@@ -272,6 +271,7 @@ theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
     apply Term.erasure_smap_congr
     simp
 
+@[simp]
 theorem erasure_smap (σ : Subst Term) (t : Term) :
   ‖t[σ]‖ = ‖t‖[‖σ‖]   :=
   match t with
@@ -327,8 +327,19 @@ theorem erasure_smap (σ : Subst Term) (t : Term) :
         (t := vm k)
       simp[Erasure.erase, LeanSubst.smap] at lem1
       simp[lem1]
+      generalize udef : ((_ : List Nat) ++  σ ∘ Ren.add Term _) = u
+      generalize zdef : Subst.add Ty _ = z
+      let lem2 := Subst.erasure_hcompose (σ := u) (τ := z)
+      let lem3 := Subst.erasure_sub_lift (σ := σ) (n := (pmn k).bind)
+      let lem4 := Pattern.erasure_bind (p := pmn k)
+      subst u
+      simp[Erasure.erase] at lem2
+      simp[Erasure.erase] at lem3
+      simp[Erasure.erase] at lem4
       congr
-      repeat sorry
+      simp[lem2, lem3]
+      congr
+      simp[lem4]
 
 theorem erasure_su_cons : {t : Term} →
   ‖su t :: Subst.id Term‖ = su ‖t‖  :: Subst.id Untyped.Term
