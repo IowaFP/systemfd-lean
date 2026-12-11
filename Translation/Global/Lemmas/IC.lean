@@ -1663,17 +1663,19 @@ theorem mk_cls_mths_IC_wf_sound
     · rfl
     · simp
       have lem : (Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')&Ks.list.reverse ⊢ T : ★ := by
-          simp [Core.Kinding.spine_lemma T_shape]; exists (Core.Kind.mk_cls_kind Ks)
+          simp [Core.Kinding.spine_lemma T_shape]; exists k1; exists Ks
           apply And.intro
-          · apply Core.Kinding.global; simp [Core.lookup_kind, Core.lookup, Core.Entry.kind]
-          · exists k1; exists Ks; constructor
+          · sorry -- apply Core.Kinding.global; simp [Core.lookup_kind, Core.lookup, Core.Entry.kind]
+          · constructor
             simp [Core.Kind.mk_cls_kind]
-            constructor
-            · intro i; simp [tys_eq]; apply Core.Kinding.var; simp [List.getElem?_eq_some_iff]; constructor;
-              have lem : k1 - 1 - (k1 - 1 - ↑i) = i := by grind
-              simp only [lem]; apply Vec.list_get
-              omega
+            · sorry
             · simp [tys_eq]
+            -- constructor
+            -- · intro i; simp [tys_eq]; apply Core.Kinding.var; simp [List.getElem?_eq_some_iff]; constructor;
+            --   have lem : k1 - 1 - (k1 - 1 - ↑i) = i := by grind
+            --   simp only [lem]; apply Vec.list_get
+            --   omega
+            -- · simp [tys_eq]
       have lem2 : (G1 ++ Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')&Ks.list.reverse ⊢ T : ★ := by
             apply Core.Kinding.weaken_global_list wf lem
       apply Core.Kinding.weaken_global_list ih lem2
@@ -1752,10 +1754,9 @@ theorem mk_cls_scs_IC_wf_sound
                    (by intro i hi; apply c6 (i + 1) (by grind))
   obtain ⟨mn, k1, Ks, nb, Ks2, nc, Ts, R⟩ := hd
   replace c3 := c3 0; simp at c3;
-  rcases c3 with ⟨mn, R, T, tys, T_shape, tys_eq, SC, tys2, c3a, c3b, c3c⟩;
-  rcases c3a with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3
-  rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3
-  rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3
+  rcases c3 with ⟨R, T, T_shape, tys, tys_eq, c3a, tys2, c3b⟩;
+  rcases c3a with ⟨e1, e2⟩; subst e1; simp at e2; rcases e2 with ⟨e1, e2, e3⟩; subst e1 e2
+  simp at e3; rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3
   rcases e3 with ⟨e1, e2⟩; subst e1 e2
   apply Core.ListGlobalWf.cons
   · apply Core.GlobalWf.openm;
@@ -1763,23 +1764,24 @@ theorem mk_cls_scs_IC_wf_sound
       rfl
       · simp
         have lem : (Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')&Ks.list.reverse ⊢ T : ★ := by
-          simp [Core.Kinding.spine_lemma T_shape]; exists (Core.Kind.mk_cls_kind Ks)
-          apply And.intro
-          · apply Core.Kinding.global; simp [Core.lookup_kind, Core.lookup, Core.Entry.kind]
-          · exists k1; exists Ks; constructor
-            simp [Core.Kind.mk_cls_kind]
-            constructor
-            · intro i; simp [tys_eq]; apply Core.Kinding.var; simp [List.getElem?_eq_some_iff]; constructor;
-              have lem : k1 - 1 - (k1 - 1 - ↑i) = i := by grind
-              simp only [lem]; apply Vec.list_get
-              omega
-            · simp [tys_eq]
+          sorry
+          -- simp [Core.Kinding.spine_lemma T_shape]; exists (Core.Kind.mk_cls_kind Ks)
+          -- apply And.intro
+          -- · apply Core.Kinding.global; simp [Core.lookup_kind, Core.lookup, Core.Entry.kind]
+          -- · exists k1; exists Ks; constructor
+          --   simp [Core.Kind.mk_cls_kind]
+          --   constructor
+          --   · intro i; simp [tys_eq]; apply Core.Kinding.var; simp [List.getElem?_eq_some_iff]; constructor;
+          --     have lem : k1 - 1 - (k1 - 1 - ↑i) = i := by grind
+          --     simp only [lem]; apply Vec.list_get
+          --     omega
+          --   · simp [tys_eq]
         have lem2 : (G1 ++ Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')&Ks.list.reverse ⊢ T : ★ := by
             apply Core.Kinding.weaken_global_list wf lem
         apply Core.Kinding.weaken_global_list ih lem2
 
       · have lem : G'&Ks.list.reverse ⊢ R : ★
-            := by apply kinding_IC_transfer wfS tr c3c
+            := by apply kinding_IC_transfer wfS tr c3b
         replace lem := lem.weaken_global (g := Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks))
                                          (by have lem := Core.GlobalWf.drop_wf G1.length wf; simp at lem; apply lem)
         replace lem := lem.weaken_global_list (G' := G1) wf;
@@ -1847,15 +1849,14 @@ theorem mk_cls_fds_IC_wf_sound
                    (by intro i hi; apply c6 (i + 1) (by grind))
   obtain ⟨mn, dms, det, τ⟩ := hd
   replace c3 := c3 0; simp at c3;
-  rcases c3 with ⟨mn, dms, det, τ, c3⟩;
-  rcases c3 with ⟨⟨e1, e2, e3, e4⟩, c3⟩
-  subst e1 e2 e3 e4
+  rcases c3 with ⟨na, Ks1, nb, Ks2, nc, Ts, R, e, c3⟩;
+  subst e
   apply Core.ListGlobalWf.cons
   · apply Core.GlobalWf.openm;
     · simp;
       have ihwf := Core.GlobalWf.drop_wf tl.length ih; simp at ihwf
       replace ihwf := Core.GlobalWf.drop_wf G1.length ihwf; simp at ihwf
-      have lemtr : ⟦(Intermediate.Global.classDecl ⟨cls_name, k1, Ks, [], [], []⟩ :: Γ)⟧ = Except.ok (Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')
+      have lemtr : translate_IC (Intermediate.Global.classDecl ⟨cls_name, k1, Ks, [], [], []⟩ :: Γ) = Except.ok (Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')
         := by simp [translate_IC, Functor.map, Except.map_eq_ok_iff]; apply tr
       have lemwf : ⊢ (Intermediate.Global.classDecl ⟨cls_name, k1, Ks, [], [], []⟩ :: Γ)
         := by apply Intermediate.ListGlobalWf.cons;
@@ -1864,17 +1865,16 @@ theorem mk_cls_fds_IC_wf_sound
                 repeat simp
               · apply wfS
 
-
       replace c3 := spine_kinding_IC_transfer (test := λ _ => true) (test' := λ _ => true) lemwf lemtr (by simp) c3
       cases c3; case _ j1 j2 j3 j4 j5 =>
       apply Core.SpineKinding.valid
-      apply j1
-      intro i; replace j2 := j2 i; replace j2 := j2.weaken_global_list wf; replace j2 := j2.weaken_global_list ih; apply j2
-      replace j3 := j3.weaken_global_list wf; replace j3 := j3.weaken_global_list ih; apply j3
+      apply j2
+      intro i; replace j3 := j3 i; replace j3 := j3.weaken_global_list wf; replace j3 := j3.weaken_global_list ih; apply j3
+      replace j5 := j5.weaken_global_list wf; replace j5 := j5.weaken_global_list ih; apply j5
       simp
-      simp at j5; simp; intro i; replace j5 := j5 i;
-      replace j5 := Core.Ty.data?_global_weaken_list wf j5; replace j5 := Core.Ty.data?_global_weaken_list ih j5
-      apply j5
+      simp at j4; simp; intro i; replace j4 := j4 i;
+      replace j4 := Core.Ty.data?_global_weaken_list wf j4; replace j4 := Core.Ty.data?_global_weaken_list ih j4
+      apply j4
 
     · simp [Core.lookup_append_none]; apply And.intro
       simp [<-findIdx?_none_iff_lookup_fd_name_none]; intro x dems det τ h
