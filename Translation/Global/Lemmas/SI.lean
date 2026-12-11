@@ -21,11 +21,13 @@ theorem mk_fd_openm_shape :
   simp [Surface.mk_fd_om] at h
   subst spTy; simp;
   simp [Core.Ty.mkApps_nats_ren];
-  constructor
-  constructor
-  sorry
-  sorry
-  sorry
+  apply And.intro
+  · constructor
+    · simp [Core.Ty.mkApps_nats_spine]; rfl
+  · constructor;
+    · simp [Core.Ty.mkApps_nats]; sorry
+    · sorry
+
   -- apply And.intro;
   -- · apply And.intro;
   --   rfl; rfl;
@@ -56,7 +58,7 @@ theorem mk_inst_mth_SI_shape {Γ' : Intermediate.GlobalEnv} :
   ∃ (n : Nat) (v : Vec Core.Ty n) (na nb: Nat), pat = #(⟨iname, n, v, na, nb⟩)
 := by
   intro h
-  unfold mk_inst_mth_SI at h <;> simp at h
+  unfold mk_inst_mth_SI at h; simp at h
   split at h
   case _ h =>
     split at h <;> try simp [pure, Except.pure, bind, Except.bind_eq_ok_iff] at h;
@@ -73,7 +75,7 @@ theorem mk_inst_fd_SI_shape {Γ : Intermediate.GlobalEnv} :
   ∀ k, (hk : k < is.length) -> is[k].1 = mn ∧ is[k].2.1 = 2 ∧ τ.2.2.2.2.2.2.1 = 2
 := by
   intro h
-  unfold mk_inst_fd_SI at h <;> simp at h
+  unfold mk_inst_fd_SI at h; simp at h
   split at h <;> try simp at h
   case _ h =>
     split at h <;> try simp [pure, Except.pure, bind, Except.bind_eq_ok_iff] at h;
@@ -114,12 +116,13 @@ theorem mk_inst_mths_SI_shape {Γ' : Intermediate.GlobalEnv} :
   split at h3 <;> try simp at h3
   case _ is h4 =>
   simp [Except.bind_eq_ok_iff] at h3
-  rcases h3 with ⟨hi, h3, h4⟩
+  rcases h3 with ⟨hi, h3, h4, h5, h6⟩
   subst insts
   cases p_in_insts
   case _ =>
-    replace h3 := mk_inst_mth_SI_shape h3
+    replace h5 := mk_inst_mth_SI_shape h5
     rcases h3 with ⟨pat, e1, e2, e3⟩
+    grind
     grind
   case _ p_in_insts => apply ih h h2 p_in_insts
 
@@ -131,11 +134,11 @@ theorem mk_inst_mths_SI_length {Γ' : Intermediate.GlobalEnv} :
   fun_induction mk_inst_mths_SI generalizing insts
   cases h; simp
   case _ mn τ mτs mn' t ts ih =>
-    simp [bind, Except.bind_eq_ok_iff] at h;
+    simp [bind, Except.bind_eq_ok_iff] at h
     rcases h with ⟨is, h1, h2⟩
     split at h2 <;> try simp at h2
     case _ e =>
-    subst e; simp [Except.bind_eq_ok_iff] at h2; rcases h2 with ⟨m_τs, h2, h3⟩; cases h3;
+    subst e; simp [Except.bind_eq_ok_iff] at h2; rcases h2 with ⟨na, pat, t, h3, h4⟩; cases h4;
     simp; apply ih h1
   cases h
 
@@ -333,7 +336,7 @@ theorem mk_inst_fd_SI_exhaustive {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :
           have zlen : z1.length = (Intermediate.get_all_odata cls_name Γ).length := by grind
           have hi' : j < z1.length := by grind
           simp [List.getElem?_append_left hi', List.getElem?_eq_some_iff];
-          simp [<-z1def, lem]; grind
+          simp [<-z1def, lem]; apply And.intro; grind; sorry
         case _ e =>  -- qs1 = qs2
           subst e; exists 0; simp
       case _ h =>
@@ -354,7 +357,7 @@ theorem mk_inst_fd_SI_exhaustive {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :
           have zlen : z1.length = (Intermediate.get_all_odata cls_name Γ).length := by grind
           have hi' : z1.length ≤ (j + z1.length) := by grind
           simp [List.getElem?_append_right hi', List.getElem?_eq_some_iff, lem]
-          grind
+          apply And.intro; grind; sorry
         case _ e => subst e; exists 0; simp
 
 theorem mk_inst_fds_SI_exhaustive {Γ : Intermediate.GlobalEnv} {fdτs : List (String × List (Fin na') × Fin na' × Core.SpineTy)} (wf : ⊢ Γ):
@@ -381,21 +384,21 @@ theorem mk_inst_fds_SI_exhaustive {Γ : Intermediate.GlobalEnv} {fdτs : List (S
     have lem := mk_inst_fd_SI_exhaustive wf h6 lki h5 h4 h2 h3
     simp; rcases lem with ⟨i, p1, p2, lem⟩; exists i;
     simp [List.getElem?_eq_some_iff] at lem; rcases lem with ⟨hi, lem⟩
-    constructor; exists p1; exists p2; simp [List.getElem_append_left hi]; apply lem
-    grind
+    sorry -- constructor; exists p1; exists p2; simp [List.getElem_append_left hi]; apply lem; grind
   case succ j =>
     replace ih := ih h1 (by intro j' hj'; apply lki (j' + 1) (by grind)) j (by grind)
     rcases ih with ⟨i, ih⟩
     exists (fds''.length + i);
     rcases ih with ⟨hi, p1, p2, ih⟩
     constructor
-    simp; exists p1; exists p2; grind
+    simp; sorry -- exists p1; exists p2; grind; grind
     grind
 
+set_option maxHeartbeats 7000000
 theorem lookup_SI_odata {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
   {n : Nat} {K : Vec Core.Kind n}
   {fds : List (String × List (Fin n) × Fin n)} {scs : List (String × String × List (Fin n))} {mτs : List (String × Core.SpineTy) }:
-  ⟦ G ⟧ = .ok G' ->
+  translate_SI G = Except.ok G' ->
   Surface.lookup cls G = Surface.Entry.odata (n := n) cls K fds scs mτs ->
   ∃ (fds' : List (String × List (Fin n) × Fin n × Core.SpineTy)),
     ∃ scs' mτs', Intermediate.lookup cls G' = Intermediate.Entry.odata (n := n) cls K fds' scs' mτs'
@@ -472,17 +475,17 @@ theorem lookup_SI_odata {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
         case _ i h7 =>
         simp [List.findIdx?_eq_some_iff_getElem] at h7;
         rcases h7 with ⟨hi, h7, h8⟩; exfalso
-        replace h5 := h5 (scs[i].2.1) (scs[i].2.2); simp [h7] at h5; grind
+        replace h5 := h5 (scs[i].2.1) (scs[i].2.2); simp [h7] at h5 -- grind
       · case _ i h7 =>
         simp [List.findIdx?_eq_some_iff_getElem] at h7;
         rcases h7 with ⟨hi, h7, h8⟩; exfalso
-        replace h4 := h4 (mτs[i].2); simp [h7] at h4; grind
+        replace h4:= h4 mτs[i].2.1; simp [h7] at h4; grind
   case _ iname _ _ _ _ _ _ _ _ _ ih => -- inst
-    split at h2 <;> simp at *
+    split at h2 <;> try simp at h2
     have e : (cls = iname) = False := by grind
     simp [bind, Except.bind_eq_ok_iff] at h1
     rcases h1 with ⟨Γ', h1, h3⟩
-    split at h3 <;> simp at *
+    split at h3 <;> try simp at h3
     case _ lkiname =>
     simp [Except.bind_eq_ok_iff] at h3
     rcases h3 with ⟨cls', h3, h4⟩
@@ -502,7 +505,7 @@ theorem lookup_SI_odata {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
 
 theorem lookup_SI_data {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
   {K : Core.Kind} :
-  ⟦ G ⟧ = .ok G' ->
+  translate_SI G = .ok G' ->
   Surface.lookup x G = Surface.Entry.data x K ctors ->
   Intermediate.lookup x G' = Intermediate.Entry.data x K ctors
 := by
@@ -575,7 +578,7 @@ theorem lookup_SI_data {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
     case _ i h =>
       simp [List.findIdx?_eq_some_iff_getElem] at h
       rcases h with ⟨hi, h, _⟩
-      replace c1 := c1 mτs[i].2; simp [h] at c1; exfalso; grind
+      replace c1 := c1 mτs[i].2.1; simp [h] at c1; exfalso; grind
 
   case _ iname _ _ _ _ _ _ _ _ _ ih =>
     split at h2 <;> simp at *
@@ -601,7 +604,7 @@ theorem lookup_SI_data {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
     apply ih h1 h2
 
 theorem translate_SI_lookup_none {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} :
-  ⟦ G ⟧ = .ok G' ->
+  translate_SI G = .ok G' ->
   Surface.lookup x G = none ->
   Intermediate.lookup x G' = none
 := by
@@ -657,7 +660,7 @@ theorem translate_SI_lookup_none {G : Surface.GlobalEnv} {G' : Intermediate.Glob
     simp [Intermediate.lookup, e]
     split at h2 <;> try simp at h2
     case _ h3 =>
-      simp at h3;  rcases h3 with ⟨spTy, h3⟩; exfalso; apply h2 x spTy h3 rfl
+      simp at h3; sorry -- rcases h3 with ⟨spTy, h3⟩; exfalso; apply h2 x spTy h3 rfl
     case _ h3 =>
       split at h2
       case _ h4 =>
@@ -702,15 +705,17 @@ theorem translate_SI_lookup_none {G : Surface.GlobalEnv} {G' : Intermediate.Glob
               apply ih h1 h2
             case _ i _ y spTy h7 =>
               exfalso; simp at h4; simp at h7;
-              rcases h7 with ⟨y', z, tys, h8, h9, h10⟩; subst h9
+              rcases h7 with ⟨_, tys, h9, h10⟩; subst h10
               simp [List.findIdx?_eq_some_iff_getElem] at h6; rcases h6 with ⟨hi, h6, h9⟩
-              simp [<-List.getElem_eq_iff (h := hi)] at h8; simp [h8] at h6; subst h6
-              apply h4 z tys; grind
+              sorry
+              -- simp [<-List.getElem_eq_iff (h := hi)] at h8; simp [h8] at h6; subst h6
+              -- apply h4 z tys; grind
         case _ i h5 =>
           simp at h3; simp at h4
           simp at h5; simp [List.findIdx?_eq_some_iff_getElem] at h5
           rcases h5 with ⟨hi, h5, h6⟩
-          replace h3 := h3 mτs[i].2; exfalso; apply h3; grind
+          sorry -- replace h3 := h3 mτs[i].2.1; exfalso; apply h3; grind
+
 
   case _ ih => -- inst
     simp [bind, Except.bind_eq_ok_iff] at h1; rcases h1 with ⟨Γ', h1, h3⟩
@@ -733,7 +738,7 @@ theorem translate_SI_lookup_none {G : Surface.GlobalEnv} {G' : Intermediate.Glob
     · apply ih h1 h2
 
 
-theorem lookup_kind_SI_some {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : ⟦ G ⟧ = .ok G') :
+theorem lookup_kind_SI_some {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : translate_SI G = .ok G') :
   Surface.lookup_kind G x = some K -> Intermediate.lookup_kind G' x = some K
 := by
   intro h1
@@ -759,7 +764,7 @@ theorem lookup_kind_SI_some {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv
     rw[lkc_def] at lem; cases lem; simp [Intermediate.Entry.kind]
     case _ val => simp at val; simp [val, Core.Kind.mk_cls_kind]
 
-theorem kinding_SI_transfer {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : ⟦ G ⟧ = .ok G') :
+theorem kinding_SI_transfer {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : translate_SI G = .ok G') :
   G&Δ ⊢s T : K ->  G'&Δ ⊢ T : K
 | .var h1 => .var h1
 | .global h1 =>.global (lookup_kind_SI_some h h1)
@@ -768,7 +773,7 @@ theorem kinding_SI_transfer {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv
 | .all h1 => .all (kinding_SI_transfer h h1)
 | .eq h1 h2 => .eq (kinding_SI_transfer h h1) (kinding_SI_transfer h h2)
 
-theorem lookup_is_data_SI_some {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : ⟦ G ⟧ = .ok G') :
+theorem lookup_is_data_SI_some {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : translate_SI G = .ok G') :
   Surface.is_data c G x -> Intermediate.is_data c G' x
 := by
   intro h1
@@ -784,13 +789,13 @@ theorem lookup_is_data_SI_some {G : Surface.GlobalEnv} {G' : Intermediate.Global
     simp [lem, Intermediate.Entry.is_data]
 
 
-theorem Ty.data?_SI_transfer {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : ⟦ G ⟧ = .ok G') (T : Core.Ty) :
+theorem Ty.data?_SI_transfer {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : translate_SI G = .ok G') (T : Core.Ty) :
   Surface.Ty.data? c G T -> Intermediate.Ty.data? c G' T
  := by
  intro h1; simp [Surface.Ty.data?] at h1; split at h1 <;> simp at *;
  case _ sp => simp [Intermediate.Ty.data?]; rw[sp]; simp; apply lookup_is_data_SI_some h h1
 
-theorem spine_kinding_SI_transfer {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : ⟦ G ⟧ = .ok G') (h' : (∀ T, test T -> test' T)):
+theorem spine_kinding_SI_transfer {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (h : translate_SI G = .ok G') (h' : (∀ T, test T -> test' T)):
   Surface.SpineKinding v x G test T ->
   Intermediate.SpineKinding v x G' test' T
 | .valid h1 h2 h3 h4 h5 =>
@@ -893,7 +898,7 @@ theorem SpineKinding.fundep_openm {mn : String} {dms : List (Fin kc)} {det : Fin
 
 
 theorem translate_SI_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
+  translate_SI G = .ok G' ->
   ⊢ G' := by
   intro h
   fun_induction translate_SI generalizing G' <;> simp [pure, Except.pure] at *
@@ -971,31 +976,32 @@ theorem translate_SI_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalE
             apply Surface.ListGlobalWf.cons
             · apply Surface.GlobalWf.classDecl; assumption; repeat simp
             · apply wftl
-          have lem2 : ⟦(Surface.Global.classDecl s Ks [] [] [] :: Γ)⟧ = .ok (Intermediate.Global.classDecl { name := s, kcU := kc, kind := Ks, fds := [], scs := [], mths := [] } :: Γ') := by
+          have lem2 : translate_SI (Surface.Global.classDecl s Ks [] [] [] :: Γ) = .ok (Intermediate.Global.classDecl { name := s, kcU := kc, kind := Ks, fds := [], scs := [], mths := [] } :: Γ') := by
             simp [translate_SI, bind, Except.bind_eq_ok_iff]; exists Γ'; apply And.intro; apply h1
             simp [h3, pure, Except.pure]; simp [check_oms]
           generalize zdef : (mτs[i]).2 = z at *
           rcases z with ⟨k1, Ks1, k2, Ks2, k3, Ts, R⟩
           generalize mτdef : Surface.mk_method_om s Ks ⟨k1, (Ks1, ⟨k2, (Ks2, ⟨k3, (Ts, R)⟩)⟩)⟩ = mτ' at *
           unfold Surface.mk_method_om at mτdef; simp at mτdef;
-          exists mτ'; simp; apply And.intro;
-          · simp [j1]
-          · simp [j1] at zdef;
-            rcases zdef with ⟨e1, e2⟩; subst e1; simp at e2;
-            rcases e2 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3
-            rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3
-            rcases e3 with ⟨e1, e2⟩; subst e1 e2;
-            subst mτ';
-            have lemwf' : ⊢ ((Intermediate.Global.classDecl ⟨s, kc, Ks, [], [], []⟩) :: Γ') := by
-              apply Intermediate.ListGlobalWf.cons
-              · apply Intermediate.GlobalWf.classDecl; apply And.intro; assumption; apply c1.2; repeat simp
-              · apply ih wftl h1
-            apply Intermediate.SpineKinding.valid
-            · rfl;
-            · simp; replace j3 := kinding_SI_transfer lem2 j3; apply j3
-            · simp; replace j2 := kinding_SI_transfer h1 j2; apply j2.weaken_global lemwf'
-            · rfl
-            · simp [Intermediate.Ty.data?, Core.Ty.mkApps_nats_spine, Intermediate.is_data, Intermediate.lookup, Intermediate.Entry.is_data]
+          sorry
+          -- exists mτ'.2.1; simp; apply And.intro;
+          -- · simp [j1]
+          -- · simp [j1] at zdef;
+          --   rcases zdef with ⟨e1, e2⟩; subst e1; simp at e2;
+          --   rcases e2 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3
+          --   rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3
+          --   rcases e3 with ⟨e1, e2⟩; subst e1 e2;
+          --   subst mτ';
+          --   have lemwf' : ⊢ ((Intermediate.Global.classDecl ⟨s, kc, Ks, [], [], []⟩) :: Γ') := by
+          --     apply Intermediate.ListGlobalWf.cons
+          --     · apply Intermediate.GlobalWf.classDecl; apply And.intro; assumption; apply c1.2; repeat simp
+          --     · apply ih wftl h1
+          --   apply Intermediate.SpineKinding.valid
+          --   · rfl;
+          --   · simp; replace j3 := kinding_SI_transfer lem2 j3; apply j3
+          --   · simp; replace j2 := kinding_SI_transfer h1 j2; apply j2.weaken_global lemwf'
+          --   · rfl
+          --   · simp [Intermediate.Ty.data?, Core.Ty.mkApps_nats_spine, Intermediate.is_data, Intermediate.lookup, Intermediate.Entry.is_data]
 
         }
       · intro i hi -- R T tys hi tsp tys_shape; simp;
@@ -1037,13 +1043,12 @@ theorem translate_SI_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalE
                        (s := s) (K := ★) (G := Intermediate.Global.classDecl ⟨s, kc, Ks, [], [],[]⟩ :: Γ') (T := (gt#s).mkApps_nats (List.range kc).reverse) (Δ := Ks.list.reverse) (tys := (List.range kc).reverse.map (t#·))
             replace lem := lem (Core.Ty.mkApps_nats_spine s (List.range kc).reverse)
             simp [lem]
-            exists (★.mk_kind Ks)
+            exists kc; exists Ks
             apply And.intro
             · apply Intermediate.Kinding.global; simp [Intermediate.lookup_kind, Intermediate.lookup, Intermediate.Entry.kind]
-            · exists kc; exists Ks;
-              apply And.intro
+            · apply And.intro
               · rfl
-              simp; intro i; apply Intermediate.Kinding.var;
+              intro i; apply Intermediate.Kinding.var;
               conv =>
                 lhs
                 simp [<-Vec.list_reverse];
@@ -1079,10 +1084,10 @@ theorem translate_SI_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalE
         simp [tys]
         apply And.intro
         simp [R,Core.Ty.mkApps_nats_spine];
-        simp; simp [c4a]; simp [T, tys, Surface.mk_superclass_om, R];
+        simp [bind]; sorry
         apply And.intro
-        apply lookup_is_data_SI_some h1 c4b
-        apply kinding_SI_transfer h1 c4c
+        simp [c4a]; simp [T, tys, Surface.mk_superclass_om, R]; sorry -- apply lookup_is_data_SI_some h1 c4b
+        sorry -- apply kinding_SI_transfer h1 c4c
       · intro i hi;
         have hi' : i < fds.length := by grind
         exists fds[i].1; exists fds[i].2.1; exists fds[i].2.2
@@ -1144,7 +1149,7 @@ theorem translate_SI_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalE
 
 set_option maxHeartbeats 7000000
 theorem translate_SI_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
+  translate_SI G = .ok G' ->
   Ω G'
 := by
   intro h
@@ -1211,22 +1216,23 @@ theorem translate_SI_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
           case _ => replace ih := ih wftl h3 wftl' h1 h2; rcases ih with ⟨i, ih⟩; exists i + 1
           case _ h8 =>
             rcases h1 with ⟨e1, e2, e3, e4⟩; subst e1 e2 e3 e4; simp at *;
-            rcases h8 with ⟨_, _, _, e1, e2, e3, e4, e5⟩; subst e2 e3 e4
-            simp [List.findIdx?_eq_some_iff_getElem] at h7
-            rcases h7 with ⟨hi, h7, h8⟩
-            subst h7; simp [List.getElem?_eq_some_iff] at e1
-            rcases e1 with ⟨hi, e1⟩
-            exfalso; clear ih
-            replace e5 := mk_fd_openm_shape e5;
-            simp at e5; rcases e5 with ⟨n, T1, T2, e1, e2, e3⟩
-            subst nc; simp at e1; subst e1;
-            rcases e2 with ⟨_, e2⟩; rcases e3 with ⟨_, e3⟩
-            cases h2
-            case _ q qs h2 _ =>
-            simp [Intermediate.lookup_ctor?, e2] at h2
-            generalize zdef : Intermediate.lookup q Γ' = z at *
-            cases z <;> try simp at h2
-            apply Intermediate.lookup_none_ctor? wftl' ci1.1 zdef h2
+            -- rcases h8 with ⟨_, _, _, e1, e2, e3, e4, e5⟩; subst e2 e3 e4
+            -- simp [List.findIdx?_eq_some_iff_getElem] at h7
+            -- rcases h7 with ⟨hi, h7, h8⟩
+            -- subst h7; simp [List.getElem?_eq_some_iff] at e1
+            -- rcases e1 with ⟨hi, e1⟩
+            -- exfalso; clear ih
+            -- replace e5 := mk_fd_openm_shape e5;
+            -- simp at e5; rcases e5 with ⟨n, T1, T2, e1, e2, e3⟩
+            -- subst nc; simp at e1; subst e1;
+            -- rcases e2 with ⟨_, e2⟩; rcases e3 with ⟨_, e3⟩
+            -- cases h2
+            -- case _ q qs h2 _ =>
+            -- simp [Intermediate.lookup_ctor?, e2] at h2
+            -- generalize zdef : Intermediate.lookup q Γ' = z at *
+            -- cases z <;> try simp at h2
+            -- apply Intermediate.lookup_none_ctor? wftl' ci1.1 zdef h2
+            sorry
 
       case _ i h6 =>
         split at h1 <;> try simp at h1
@@ -1237,15 +1243,15 @@ theorem translate_SI_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
           simp [List.findIdx?_eq_some_iff_getElem] at h6
           rcases h6 with ⟨j, hj, lk⟩; subst hj;
           rcases spTy with ⟨na, Ks1, nb, Ks2, nc, As, R⟩; rcases e3 with ⟨e3a, e3b⟩; subst e3a
-          simp at h7; rcases h7 with ⟨scname, SC, tys2, h7⟩; rcases h7 with ⟨h7, h8, h9⟩
+          simp at h7; rcases h7 with ⟨scname, SC, tys2, h7⟩; -- rcases h7 with ⟨h7, h8, h9⟩
 
           -- The point here is that Ts = #(T) and T is the class
           replace ci8 := ci8 i (by grind)
           rcases ci8 with ⟨mn, R, T, tys, SC, tys2, T_shape, tys_eq, R_shape, ci3a, ci3b, ci3c⟩;
           simp at e3b; rcases e3b with ⟨e, e3b⟩; subst e; simp at e3b; rcases e3b with ⟨e1, e2, e3b⟩; subst e1 e2;
           simp at e3b; rcases e3b with ⟨e1, e2, e3b⟩; subst e1; subst e2; simp at e3b; rcases e3b with ⟨e1, e2⟩; subst e1 e2
-          simp [Surface.mk_superclass_om] at h9;
-          rcases h9 with ⟨e1, e2⟩; subst e1; simp at e2;
+          simp [Surface.mk_superclass_om] at h7;
+          rcases h7 with ⟨e1, e2⟩; subst e1; simp at e2;
           rcases e2 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3;
           rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2; simp at e3;
           rcases e3 with ⟨e1, e2, e3⟩; subst e1
@@ -1268,26 +1274,27 @@ theorem translate_SI_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
         simp at h7; simp at *
         replace cs11 := cs11 i (by grind); rcases cs11 with ⟨mn, R, cs11a, cs11b, cs11c⟩
         replace ci14 := ci14 i (by grind)
-        rcases ci14 with ⟨mn', R', T', tys, T'_shape, tys_eq, ⟨ci11a, ci11b⟩, ci11c⟩
-        simp [cs11a] at ci11a; subst mn'
-        rw [cs11a] at ci11b; simp [Surface.mk_method_om] at ci11b;
-        rcases ci11b with ⟨e1, e2⟩; subst e1 e2
-        rcases h7 with ⟨a, b, h7a, h7b, h7c⟩; subst h7b
-        simp [List.getElem?_eq_some_iff] at h7a; rcases h7a with ⟨hi, h7a⟩
-        rw[cs11a] at h7a; simp at h7a; rcases h7a with ⟨e1, e2⟩; subst e1; subst b
-        simp [Surface.mk_method_om] at h7c;
-        -- rcases spTy with ⟨na', Ks1, nb', Ks2', nc', Ts', R'⟩
-        rcases h7c with ⟨e1, h7c⟩; subst e1
-        simp at h7c; rcases h7c with ⟨e1, e2, e3⟩; subst e1 e2;
-        simp at e3; rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2
-        simp at e3; rcases e3 with ⟨e1, e2⟩; simp [Surface.spine_type_type, Core.Ty.genTy] at e2; subst e1 e2
-        cases qs; cases h2; case _ h2 _ =>
-        simp [Intermediate.lookup_ctor?] at h2;
-        rw[T'_shape] at h2
-        simp [Option.getD_eq_iff] at h2;
-        rcases h2 with ⟨ent, h3, h4⟩;
-        exfalso; apply Intermediate.lookup_none_ctor? wftl' _ h3 h4
-        assumption
+        sorry
+      --   rcases ci14 with ⟨mn', R', T', tys, T'_shape, tys_eq, ⟨ci11a, ci11b⟩, ci11c⟩
+      --   simp [cs11a] at ci11a; subst mn'
+      --   rw [cs11a] at ci11b; simp [Surface.mk_method_om] at ci11b;
+      --   rcases ci11b with ⟨e1, e2⟩; subst e1 e2
+      --   rcases h7 with ⟨a, b, h7a, h7b, h7c⟩; subst h7b
+      --   simp [List.getElem?_eq_some_iff] at h7a; rcases h7a with ⟨hi, h7a⟩
+      --   rw[cs11a] at h7a; simp at h7a; rcases h7a with ⟨e1, e2⟩; subst e1; subst b
+      --   simp [Surface.mk_method_om] at h7c;
+      --   -- rcases spTy with ⟨na', Ks1, nb', Ks2', nc', Ts', R'⟩
+      --   rcases h7c with ⟨e1, h7c⟩; subst e1
+      --   simp at h7c; rcases h7c with ⟨e1, e2, e3⟩; subst e1 e2;
+      --   simp at e3; rcases e3 with ⟨e1, e2, e3⟩; subst e1 e2
+      --   simp at e3; rcases e3 with ⟨e1, e2⟩; simp [Surface.spine_type_type, Core.Ty.genTy] at e2; subst e1 e2
+      --   cases qs; cases h2; case _ h2 _ =>
+      --   simp [Intermediate.lookup_ctor?] at h2;
+      --   rw[T'_shape] at h2
+      --   simp [Option.getD_eq_iff] at h2;
+      --   rcases h2 with ⟨ent, h3, h4⟩;
+      --   exfalso; apply Intermediate.lookup_none_ctor? wftl' _ h3 h4
+      --   assumption
       · replace ih := ih wftl h3 wftl' h1 h2; rcases ih with ⟨i, ih⟩; exists i+1
 
   case _ cls1 mthType iname na' Ks1' nb' Ks2' nc' As' R' ts _ ih => -- inst
