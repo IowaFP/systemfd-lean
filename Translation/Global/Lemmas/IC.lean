@@ -177,7 +177,7 @@ theorem mk_inst_mth_IC_shape :
 := by
   intro h
   unfold mk_inst_mth_IC at h
-  split at h <;> simp at *
+  split at h ; simp at *
   split at h <;> simp [bind] at *
   case _ e =>
     subst e
@@ -199,7 +199,7 @@ theorem mk_inst_sc_IC_shape :
   rcases h with ⟨ζ, Γ, h, h1⟩
   simp [Functor.map, Except.map_eq_ok_iff] at h1
   rcases h1 with ⟨j, h1, j2⟩
-  exists j.fst; symm; apply j2
+  simp [<-j2]
 
 theorem mk_inst_fd_IC_shape :
   mk_inst_fd_IC Γ' mn m p = Except.ok i ->
@@ -231,7 +231,7 @@ theorem mk_inst_mth_IC_wf {G : Core.GlobalEnv} (wf : ⊢ G) :
 := by
   intro h e
   unfold mk_inst_mth_IC at h
-  split at h <;> simp at *
+  split at h ; simp at *
   split at h <;> simp [bind] at *
   case _ e1 e2 =>
   subst e2; rcases e1 with ⟨e1, e2⟩; subst e1;
@@ -264,16 +264,16 @@ theorem mk_inst_sc_IC_wf {G : Core.GlobalEnv} (wf : ⊢ G):
   subst e
   simp [bind, Except.bind_eq_ok_iff] at h; rcases h with ⟨ζ', Γ', h, h4⟩
   simp [Option.toTM_some_eq_ok_iff] at h
-  simp [Functor.map, Except.map_eq_ok_iff] at h4; rcases h4 with ⟨⟨t, j⟩, h4, h5⟩
-  subst h5; simp at *
+  simp [Functor.map, Except.map_eq_ok_iff] at h4; rcases h4 with ⟨j, h4, h5⟩
+  subst h5;
+  rcases h4 with ⟨h4, h5⟩
   apply Core.ListGlobalWf.cons
   · apply Core.GlobalWf.inst (Δ := (Ks1.list ++ Ks2.list).reverse)
     apply h3
     rfl
     simp; apply Core.pattern_binders_sound h
-    apply j
+    simp; apply h4
   · apply wf
-
 
 theorem mk_inst_fd_IC_wf {G : Core.GlobalEnv} (lp : EnvHasLoop G) (wf : ⊢ G) :
   mk_inst_fd_IC G mn n p = Except.ok i ->
@@ -415,7 +415,7 @@ theorem findIdx?_none_iff_lookup_fd_name_none {n : Nat} {mths : List (String × 
 
 
 theorem translate_IC_lookup_some_octor {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G'):
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   Core.lookup x G' = Core.Entry.octor y R ->
   Intermediate.lookup x G = Intermediate.Entry.octor y R
 := by
@@ -611,7 +611,7 @@ theorem translate_IC_lookup_some_octor {G : Intermediate.GlobalEnv} {G' : Core.G
 
 
 theorem translate_IC_query {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G'):
-  ⟦ G ⟧ = Except.ok G' ->
+  translate_IC G = Except.ok G' ->
   Core.Query G' Core.DataConst.opn q Ts ->
   Intermediate.Query G Core.DataConst.opn q Ts
 := by
@@ -703,7 +703,7 @@ theorem mk_inst_scs_IC_indexing {j : Nat} :
 
 
 theorem translate_IC_indexing_inst_fds {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} {i : Nat} (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   G[i]? = some (Intermediate.Global.instDecl ⟨n, cls_name, k1, k2, k3, Ks1, Ks2, tys, fds, scs, mths⟩) ->
   (∃ (j1 : Nat), ∃ p, fds[j1]? = some ⟨x, nc, p⟩ ∧ Core.Query.Match q p) ->
   ∃ (i2 : Nat), ∃ b p, G'[i2]? = some (Core.Global.inst x p b) ∧ Core.Query.Match q p
@@ -793,7 +793,7 @@ theorem translate_IC_indexing_inst_fds {G : Intermediate.GlobalEnv} {G' : Core.G
 
 
 theorem translate_IC_indexing_inst_scs {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} {i : Nat} (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   G[i]? = some (Intermediate.Global.instDecl ⟨n, cls_name, k1, k2, k3, Ks1, Ks2, tys, fds, scs, mths⟩) ->
   (∃ (j1 : Nat), ∃ p, scs[j1]? = some ⟨x, nc, p⟩ ∧ Core.Query.Match q p) ->
   ∃ (i2 : Nat), ∃ b p, G'[i2]? = some (Core.Global.inst x p b) ∧ Core.Query.Match q p
@@ -890,7 +890,7 @@ theorem translate_IC_indexing_inst_scs {G : Intermediate.GlobalEnv} {G' : Core.G
 
 
 theorem translate_IC_indexing_inst_mths {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} {i : Nat} (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   G[i]? = some (Intermediate.Global.instDecl ⟨n, cls_name, k1, k2, k3, Ks1, Ks2, tys, fds, scs, mths⟩) ->
   (∃ (j1 : Nat), ∃ b p, mths[j1]? = some ⟨x, nc, p, b⟩ ∧ Core.Query.Match q p) ->
   ∃ (i2 : Nat), ∃ b p, G'[i2]? = some (Core.Global.inst x p b) ∧ Core.Query.Match q p
@@ -1030,7 +1030,7 @@ theorem lookup_fd_name_match_implies_some_contra {mths : List (String × List (F
 
 theorem lookup_IC_data {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G)
   {K : Core.Kind} :
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   Intermediate.lookup x G = Intermediate.Entry.data x K ctors ->
   Core.lookup x G' = Core.Entry.data x K ctors
 := by
@@ -1138,7 +1138,7 @@ theorem lookup_IC_data {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : 
 
 theorem lookup_IC_odata {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}{Ks : Vec Core.Kind kc}
   (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   Intermediate.lookup x G = Intermediate.Entry.odata x Ks fds scs mths ->
   Core.lookup x G' = Core.Entry.odata x (Core.Kind.mk_cls_kind Ks)
 := by
@@ -1269,7 +1269,7 @@ theorem lookup_IC_odata {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}{Ks : 
       · cases wf; case _ wf _ => apply ih wf h1 h2
 
 
-theorem lookup_kind_IC_some {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : ⟦ G ⟧ = .ok G') :
+theorem lookup_kind_IC_some {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : translate_IC G = .ok G') :
   Intermediate.lookup_kind G x = some K -> Core.lookup_kind G' x = some K
 := by
   intro h1
@@ -1292,7 +1292,7 @@ theorem lookup_kind_IC_some {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (
     simp [lem] at lkc_def; subst lks; simp [Core.Entry.kind, Core.Kind.mk_cls_kind];
 
 
-theorem lookup_is_data_IC_some {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : ⟦ G ⟧ = .ok G') :
+theorem lookup_is_data_IC_some {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : translate_IC G = .ok G') :
   Intermediate.is_data c G x -> Core.is_data c G' x
 := by
   intro h1
@@ -1308,7 +1308,7 @@ theorem lookup_is_data_IC_some {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv
     replace h1 := lookup_IC_odata wf h h1; simp [h1, Core.Entry.is_data]
 
 
-theorem kinding_IC_transfer {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : ⟦ G ⟧ = .ok G') :
+theorem kinding_IC_transfer {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : translate_IC G = .ok G') :
   G&Δ ⊢ T : K ->  G'&Δ ⊢ T : K
 | .var h1 => .var h1
 | .global h1 => .global (lookup_kind_IC_some wf h h1)
@@ -1318,13 +1318,13 @@ theorem kinding_IC_transfer {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (
 | .eq h1 h2 => .eq (kinding_IC_transfer wf h h1) (kinding_IC_transfer wf h h2)
 
 
-theorem Ty.data?_transfer {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : ⟦ G ⟧ = .ok G') (T : Core.Ty) :
+theorem Ty.data?_transfer {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : translate_IC G = .ok G') (T : Core.Ty) :
   Intermediate.Ty.data? c G T -> Core.Ty.data? c G' T
  := by
  intro h1; simp [Intermediate.Ty.data?] at h1; split at h1 <;> simp at *;
  case _ sp => simp [Core.Ty.data?]; rw[sp]; simp; apply lookup_is_data_IC_some wf h h1
 
-theorem spine_kinding_IC_transfer {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : ⟦ G ⟧ = .ok G') (h' : (∀ T, test T -> test' T)):
+theorem spine_kinding_IC_transfer {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) (h : translate_IC G = .ok G') (h' : (∀ T, test T -> test' T)):
   Intermediate.SpineKinding v x G test T ->
   Core.SpineKinding v x G' test' T
 | .valid h1 h2 h3 h4 h5 =>
@@ -1336,7 +1336,7 @@ theorem spine_kinding_IC_transfer {G : Intermediate.GlobalEnv} {G' : Core.Global
 
 
 theorem translate_IC_lookup_none {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} :
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   Intermediate.lookup x G = none ->
   Core.lookup x G' = none ∨ x = "loop"
 := by
@@ -1443,7 +1443,7 @@ theorem translate_IC_lookup_none {G : Intermediate.GlobalEnv} {G' : Core.GlobalE
 
 
 theorem translate_IC_spine_kinding_data {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}
-  (wf : ⊢ (Intermediate.Global.data { name := s, kind := K, ctors := ⟨0, #()⟩ } :: G)) (ht : ⟦G⟧ = Except.ok G') :
+  (wf : ⊢ (Intermediate.Global.data { name := s, kind := K, ctors := ⟨0, #()⟩ } :: G)) (ht : translate_IC G = Except.ok G') :
   Intermediate.SpineKinding (Core.SpCtorVariant.data Core.DataConst.cls) y (Intermediate.Global.data { name := s, kind := K, ctors := ⟨0, #()⟩ } :: G) (Core.Ty.is_data s) T ->
   Core.SpineKinding (Core.SpCtorVariant.data Core.DataConst.cls) y (Core.Global.data 0 s K #() :: G') (Core.Ty.is_data s) T
 := by
@@ -1463,7 +1463,7 @@ theorem translate_IC_spine_kinding_data {G : Intermediate.GlobalEnv} {G' : Core.
   intro e i; simp at e
 
 theorem translate_IC_spine_kinding_odata {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}
-  (wf : ⊢ (.cons ((Intermediate.Global.classDecl ⟨s, k, K, [], [], []⟩)) G)) (ht : ⟦G⟧ = Except.ok G') :
+  (wf : ⊢ (.cons ((Intermediate.Global.classDecl ⟨s, k, K, [], [], []⟩)) G)) (ht : translate_IC G = Except.ok G') :
   Intermediate.SpineKinding (Core.SpCtorVariant.openm) y (Intermediate.Global.classDecl ⟨s, k, K, [], [], []⟩ :: G) (λ _ => true) T ->
   Core.SpineKinding (Core.SpCtorVariant.openm) y (.cons (Core.Global.odata s (Core.Kind.mk_cls_kind K)) G') (λ _ => true) T
 := by apply spine_kinding_IC_transfer wf (by simp [translate_IC, Functor.map, Except.map_eq_ok_iff]; apply ht) (by simp)
@@ -1608,7 +1608,7 @@ theorem mk_cls_mths_IC_wf_sound
   {Γ : Intermediate.GlobalEnv}
   {G2 G1 G' : Core.GlobalEnv} {mτs : List (String × Core.SpineTy)} {k1 : Nat} {Ks : Vec Core.Kind k1}
   (wfS : ⊢ Γ)
-  (tr : ⟦Γ⟧ = .ok G')
+  (tr : translate_IC Γ = .ok G')
   (wf : ⊢ (G1 ++ Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')) :
     ((mτs.map (λ x => Core.Global.openm x.1 x.2)) = G2) ->
     (∀ (i : Nat), (hi : i < mτs.length) -> mτs[i].1 ≠ cls_name) ->
@@ -1719,7 +1719,7 @@ theorem mk_cls_scs_IC_wf_sound
   {Γ : Intermediate.GlobalEnv}
   {G2 G1 G' : Core.GlobalEnv} {scτs : List (String × Core.SpineTy)} {k1 : Nat} (Ks : Vec Core.Kind k1)
   (wfS : ⊢ Γ)
-  (tr : ⟦Γ⟧ = .ok G')
+  (tr : translate_IC Γ = .ok G')
   (wf : ⊢ (G1 ++ Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')) :
     ((scτs.map (λ x => Core.Global.openm x.1 x.2)) = G2) ->
     (∀ (i : Nat), (hi : i < scτs.length) -> scτs[i].1 ≠ cls_name) ->
@@ -1816,7 +1816,7 @@ theorem mk_cls_fds_IC_wf_sound
   {G2 G1 G' : Core.GlobalEnv} {k1 : Nat} {Ks : Vec Core.Kind k1}
   {fdτs : List (String × List (Fin k1) × Fin k1 × Core.SpineTy)}
   (wfS : ⊢ Γ)
-  (tr : ⟦Γ⟧ = .ok G')
+  (tr : translate_IC Γ = .ok G')
   (wfI : Intermediate.lookup cls_name Γ = none ∧ cls_name ≠ "loop")
   (wf : ⊢ (G1 ++ Core.Global.odata cls_name (Core.Kind.mk_cls_kind Ks) :: G')) :
     ((fdτs.map (λ x => Core.Global.openm x.1 x.2.2.2)) = G2) ->
@@ -1926,7 +1926,7 @@ theorem loop_Γ_wf :  ⊢
 
 
 theorem translate_IC_wf_sound {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   ⊢ G' ∧ EnvHasLoop G'
 := by
   intro h
@@ -2126,7 +2126,7 @@ theorem translate_IC_wf_sound {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv}
 
 
 theorem translate_IC_lookup_openm {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   Core.lookup mn G' = some (Core.Entry.openm mn ⟨na, (Ks1, ⟨nb, (Ks2, ⟨nc, (Ts, R)⟩)⟩)⟩) ->
   (∃ cls mthTy, Intermediate.lookup mn G = some (Intermediate.Entry.openm mn cls mthTy ⟨na, (Ks1, ⟨nb, (Ks2, ⟨nc, (Ts, R)⟩)⟩)⟩)) ∨ mn = "loop"
 := by
@@ -2347,11 +2347,10 @@ theorem translate_IC_lookup_openm {G : Intermediate.GlobalEnv} {G' : Core.Global
 
 theorem translate_IC_sound {G : Intermediate.GlobalEnv} {G' : Core.GlobalEnv} (wf : ⊢ G):
   Ω G ->
-  ⟦ G ⟧ = .ok G' ->
+  translate_IC G = .ok G' ->
   Ω G'
 := by
-  intro oe h1
-  intro x na nb nc Ks1 Ks2 Ts R q h2 h3
+  intro oe h1 x na nb nc Ks1 Ks2 Ts R q h2 h3
   have lemwf := translate_IC_wf_sound wf h1
   rcases lemwf with ⟨lemwf, loop_pred⟩
   have lem1 := translate_IC_lookup_openm wf h1 h2
