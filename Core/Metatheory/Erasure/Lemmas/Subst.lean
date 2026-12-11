@@ -99,6 +99,9 @@ theorem erasure_lift_weaken
   sorry
   -- rw[lem1]
   -- let lem3 := Term.erasure_sub_compose (σ1 := σ1) (σ2 := σ2)
+theorem Term.erasure_sub_lift (σ : Subst Term) (n : Nat) :
+  ‖σ.lift n‖  = ‖σ‖.lift n:= by
+  sorry
 
 theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
   ‖t[σ ◾ r]‖ = ‖t[σ]‖
