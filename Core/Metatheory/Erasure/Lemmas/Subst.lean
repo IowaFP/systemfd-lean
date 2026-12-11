@@ -29,14 +29,24 @@ theorem Term.erasure_sub_append {σ : Subst Term} {a : Action Term} :
   case _ heq =>
     simp
     split
-    repeat sorry
+    case _ _ n1 n2 n3 _ _ h1 =>
+      simp[h1] at heq
+      simp[heq]
+    case _ n1 n2 n3 _ _ h1 =>
+      simp[h1] at heq
   case _ heq =>
     simp[Action.erase]
     split
     · simp at heq
     · injection heq; grind only
-  case _ =>
-    sorry
+  case _ heq =>
+    simp
+    split
+    case _ _ n1 n2 n3 _ _ h1 =>
+      simp[h1] at heq
+    case _ n1 n2 n3 _ _ h1 =>
+      simp[h1] at heq
+      simp[heq]
 
 theorem Term.erasure_sub_cons {σ : Subst Term} : {ℓ : List Nat}  →
   ‖ℓ ++ σ‖ = ℓ ++ ‖σ‖
@@ -51,13 +61,9 @@ theorem Term.erasure_sub_compose_ren_right {σ : Subst Term} {r : Ren Term}:
   ‖σ ∘ r‖  = ‖σ‖ ∘ ‖r‖ := by 
   dsimp[Erasure.erase, Subst.erase]
   simp[Subst.compose_ren_right]
-  repeat sorry
-
-theorem Term.erasure_sub_compose {σ1 σ2 : Subst Term}:
-  ‖σ1 ∘ σ2‖  = ‖σ1‖ ∘ ‖σ2‖ := by 
-  dsimp[Erasure.erase, Subst.erase]
-  simp[Subst.compose]
-  repeat sorry
+  funext x
+  cases σ.act x <;> simp[Ren.erase]
+  apply Term.erasure_rmap
 
 @[simp]
 theorem Term.erasure_smap_congr {σ1 σ2 : Subst Term} {t : Term} :
