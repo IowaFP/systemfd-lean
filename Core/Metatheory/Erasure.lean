@@ -92,6 +92,6 @@ theorem erasure_sim (wf : ⊢ G) :
     simp[hf]
     .exact .refl
   case _ h2 =>
-    exact .step (Untyped.Red.openm_congr i h2)
+    -- exact .step (Untyped.Red.openm_congr i h2)
     sorry
 
