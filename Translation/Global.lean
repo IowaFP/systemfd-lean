@@ -324,7 +324,6 @@ def mk_inst_fd_IC (G : Core.GlobalEnv) (mn : String) (m : Nat) (p : Core.Pattern
                        $ (Core.pattern_binders (.data .opn) G Δ nc Ts p)
     let R' := R⟨Ren.add Core.Ty ζ.length⟩
 
-    let eG <- Option.toTM "mk_inst_fd_IC eqGraph" $ Core.Synth.build_eq_graph G (ζ ++ Δ) Γ
     match Translation.Core.Ty.synth_term G (ζ ++ Δ) Γ  R' with -- TODO: what if we perform improvement on Γ here before calling synth_term
     | .error _ =>
       let K <- Option.toTM "kind mk_inst_fd_IC: R'" $ R'.infer_kind G (ζ ++ Δ)

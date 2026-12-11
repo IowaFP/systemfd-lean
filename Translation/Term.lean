@@ -143,29 +143,6 @@ def check_synth_type (G : Core.GlobalEnv) (τ : Core.Ty) : Option Unit :=
   if check_class_type G τ || is_eq_type τ then return () else none
 
 
--- theorem Ty.add_sur {T1 T2 : Core.Ty} (r : Ren Core.Ty) : T1 = T2 -> T1⟨r⟩ = T2⟨r⟩
---   := by intro h; subst h; simp
-
--- theorem Ty.sub_act_eq_mpr {T: Core.Ty} {σ1 σ2 : Subst Core.Ty}:
---   (∀ i : Nat,  (σ1.act i) = (σ2.act i)) -> T[σ1] = T[σ2]
--- := by
---   intro h
---   induction T generalizing σ1 σ2 <;> simp
---   case _ i => replace h := h i; simp [h]
---   all_goals try (case _ ih1 ih2 => apply And.intro; apply ih1 h; apply ih2 h)
---   case _ ih =>
---     have lem : ∀ i : Nat, (σ1.lift.act i) = (σ2.lift.act i) := by
---       intro i; simp;
---       cases i <;> simp
---       case _ i =>
---       replace h := h i; apply congrArg;
---       generalize z1def : σ1.act i = z1 at *
---       generalize z2def : σ2.act i = z2 at *
---       subst h; simp
---     replace ih := @ih σ1.lift σ2.lift (by intro i; replace lem := lem i; apply lem); simp at ih; apply ih
-
-
-
 partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.TyEnv) (eG : Core.Ppcc.EqGraph G Δ Γ) (τ : Core.Ty) :
   TM ((t : Core.Term) ×' (τ' : Core.Ty) ×' (G&Δ, Γ ⊢ t : τ')) := do
   Option.toTM "synth_term' check_synt_type" $ check_synth_type G τ

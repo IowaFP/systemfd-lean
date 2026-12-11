@@ -7,7 +7,7 @@ import Surface.Examples.Common
 
 namespace Surface.Examples.Add
 
-def benv_ord : GlobalEnv := [
+def add_env : GlobalEnv := [
   -- instance Add m n p => Add (Succ m) n (Succ p)
   .instDecl "AddSuccMN" ⟨3, #(★, ★, ★), 2, #(★, ★),
          3, #(t#4 ~[★]~ (gt#"Succ" • t#1), t#2 ~[★]~ (gt#"Succ" • t#0), ((gt#"Add" • t#1) • t#3) • t#0),
@@ -34,21 +34,26 @@ def benv_ord : GlobalEnv := [
 
   ]
 
--- #eval benv_ord
--- #eval  Translation.translate_SI benv_ord
--- #eval do
---   let benv' <- (Translation.translate_SI benv_ord)
---   Translation.translate_IC benv'
+#guard (do
+  let benv' <- Translation.translate_SI add_env
+  let Γ <- Translation.translate_IC benv'
+  return Γ.wf_globals).isOk
 
 #guard (do
-  let benv' <- (Translation.translate_SI benv_ord)
+  let benv' <- Translation.translate_SI add_env
+  let Γ <- Translation.translate_IC benv'
+  return Γ.check_open_exhaustive).isOk
+
+
+#guard (do
+  let benv' <- (Translation.translate_SI add_env)
   let benv' <- Translation.translate_IC benv'
   let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
   let ZeroPlusThree <- Translation.Core.Ty.synth_term  benv' [] [] (((gt#"Add" • (gt#"Zero")) • three) • three)
   return ZeroPlusThree.1).isOk
 
 #guard (do
-  let benv' <- (Translation.translate_SI benv_ord)
+  let benv' <- (Translation.translate_SI add_env)
   let benv' <- Translation.translate_IC benv'
   let one : Core.Ty := gt#"Succ" • gt#"Zero"
   let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
@@ -56,7 +61,7 @@ def benv_ord : GlobalEnv := [
   return OnePlusThree.1).isOk
 
 #guard (do
-  let benv' <- (Translation.translate_SI benv_ord)
+  let benv' <- (Translation.translate_SI add_env)
   let benv' <- Translation.translate_IC benv'
   let one : Core.Ty := gt#"Succ" • gt#"Zero"
   let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
