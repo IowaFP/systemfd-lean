@@ -195,13 +195,41 @@ some ([★, ★, ★, ★],
 --       else none
 --   | _ => none
 
+def Subst.unsafe_compose (σ1 σ2 : Subst Ty) : Subst Ty :=
+  ⟨λ x => if (t#x)[σ1] != t#x then su (t#x)[σ1] else su (t#x)[σ2] ⟩
+
+
+def Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
+| t#v, τ => return ⟨λ x => if x == v then .su τ else .su t#x⟩
+| gt#x, gt#y => if x == y then return Subst.id Core.Ty else none
+| (A -:> B), (A' -:> B')
+| (.app A B), (.app A' B') => do
+  let σ1 <- Ty.ty_match A A'
+  let σ2 <- Ty.ty_match B B'
+  return (Subst.unsafe_compose σ1 σ2)
+| .eq K A B, .eq K' A' B' => do
+  if K == K' then
+  let σ1 <- Ty.ty_match A A'
+  let σ2 <- Ty.ty_match B B'
+  return (Subst.unsafe_compose σ1 σ2)
+  else none
+| _, _ => none
+
+#eval do
+   let σ1  <- Ty.ty_match t#2 t#1
+   let σ2 <- Ty.ty_match t#1 t#2
+   let σ := Subst.unsafe_compose σ1 σ2
+
+   return repr ((t#1)[σ1])
+
+
 
 #eval! do
   match lookup "fdF" TypeFunCtx with
-  | some (.openm y ⟨_, Ks1, _, Ks2, n, Ts, R⟩) =>
+  | some (.openm y ⟨_, Ks1, _, Ks2, 2, #(TsA, TsB ), _⟩) =>
       if "fdF" == y then
         let Δ := (Ks1.list ++ Ks2.list).reverse
-        let (ζ, Γ) <- pattern_binders (.data .opn) TypeFunCtx Δ n Ts
+        let (ζ, Γ) <- pattern_binders (.data .opn) TypeFunCtx Δ 2 #(TsA, TsB)
           #(⟨"FMM", 2, #(t#2, t#1), 2, 3⟩, ⟨"FMM", 2, #(t#2, t#0), 2, 3⟩)
 
         match h : TypeFunCtx.wf_globals with
@@ -210,29 +238,51 @@ some ([★, ★, ★, ★],
           let eG <- Core.Synth.EqGraph.process_tyenv TypeFunCtx wf (ζ ++ Δ) Γ
           -- let ⟨η, _⟩ <- eG.ask TypeFunCtx wf (ζ ++ Δ) Γ ★ (gt#"Maybe" • t#1) (gt#"Maybe" • t#3)
           -- let ⟨η, _⟩ <- eG.ask TypeFunCtx wf (ζ ++ Δ) Γ ★ (t#6) (t#6)
-          let T1 := (gt#"F" • t#3) • t#2
-          let T2 := (gt#"F" • t#1) • t#0
-          let ⟨rep_T1, K1, c1, j1⟩ <- eG.get_rep_view_or_same wf T1
-          let ⟨rep_T2, K2, c2, j2⟩ <- eG.get_rep_view_or_same wf T2
+          -- let T1 := (gt#"F" • t#3) • t#2
+          -- let T2 := (gt#"F" • t#1) • t#0
+          -- let ⟨rep_T1, _, c1, _⟩ <- eG.get_rep_view_or_same wf T1
+          -- let ⟨rep_T2, _, c2, _⟩ <- eG.get_rep_view_or_same wf T2
 
 
-          let t1 := Term.cast t#0 c1 #3
-          let t2 := Term.cast t#0 c2 #0
-          let τ1 := t1.infer_type TypeFunCtx (ζ ++ Δ) Γ
-          let τ2 := t2.infer_type TypeFunCtx (ζ ++ Δ) Γ
+          -- let t1 := Term.cast t#0 c1 #3
+          -- let t2 := Term.cast t#0 c2 #0
+
+          -- let τ1 <- t1.infer_type TypeFunCtx (ζ ++ Δ) Γ
+          -- let τ2 <- t2.infer_type TypeFunCtx (ζ ++ Δ) Γ
+
+          -- let σ1 <- Ty.ty_match TsA rep_T1
+          -- let σ2 <- Ty.ty_match TsB rep_T2
+
+          -- let σ := Subst.unsafe_compose σ1 σ2
+
+          -- let τsA_list := (List.range Ks1.length).reverse.map (λ x => (t#x)[σ])
+          -- let ⟨_, τsA⟩ := Lilac.Vec.from_list τsA_list
+
+          -- let t := openm! "fdF" τsA #() #(t1, t2).to
+          -- let τ := t.infer_type TypeFunCtx (ζ ++ Δ) Γ
 
           let eG' := Core.Synth.improvement wf eG
-          return (repr T1, repr rep_T1, repr τ1,
-                  Std.Format.line,
-                  repr T2, repr rep_T2, repr τ2,
-                  Std.Format.line,
-                  repr eG')
+          -- let candidates := Core.Synth.fundep_candidates wf eG
+
+
+          return (-- repr rep_T1 ++ " " ++ repr TsA ++
+                  -- Std.Format.line ++
+                  -- repr rep_T2 ++ " " ++  repr TsB ++
+                  -- Std.Format.line ++
+                  -- repr τsA ++
+                  -- Std.Format.line ++
+                  -- -- repr t ++
+                  -- Std.Format.line ++
+                  -- repr τ ++
+                  -- Std.Format.line ++
+                  -- -- repr τsA
+                  -- repr candidates ++
+                  repr eG'
+                  )
           -- return (repr (Δ ++ ζ) ++ Std.Format.line, repr Γ++ Std.Format.line,repr eG ++ Std.Format.line, repr τ1 ++ Std.Format.line, repr τ2 ++ Std.Format.line)
         | none => none
 
       else none
   | _ => none
-
-
 
 end Core.Examples
