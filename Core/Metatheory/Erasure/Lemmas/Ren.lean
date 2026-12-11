@@ -43,7 +43,7 @@ theorem Pattern.erasure_bind {p : Pattern m} :
     simp[bind, Untyped.Pattern.bind]
     congr
 
-theorem Term.erasure_ren_lift (r : Ren Term) (p : Fun.Vec (Pattern m)
+theorem Pattern.erasure_ren_lift (r : Ren Term) (p : Fun.Vec (Pattern m)
 n) (i : Fin n) :
   ‖r.lift (p i).bind‖  = ‖r‖.lift (‖p‖ i).bind:= by
   have lem0 := Pattern.erasure_bind (p := p i)
@@ -99,7 +99,7 @@ theorem Term.erasure_rmap {r : Ren Term} : {t : Term} →
   simp[lem1]
   congr 1
   subst r1
-  let lem2 := Term.erasure_ren_lift (r := r) (p := pmn) k
+  let lem2 := Pattern.erasure_ren_lift (r := r) (p := pmn) k
   simp[Erasure.erase] at lem2
   apply lem2
 
