@@ -12,10 +12,44 @@ open LeanSubst
 
 namespace Core
 
+
+theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
+  ‖pmn.smap σ‖ = ‖pmn‖
+| 0, .nil => by rfl
+| n + 1, .cons _ _ => by
+  simp[Erasure.erase, Pattern.erase]
+  apply Pattern.erasure_subst
+
+theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ‖b[σ]‖ = ‖b‖
+| #x | d#x | .ctor0 _ => by rfl
+| .spctor v s v1 v2 ts => by
+  simp [Term.erase]; funext;
+  apply ((fun b' => erasure_subst_ty σ b') <$> ts)
+| .ctor1 (.appt _) b => by simp[Term.erase]; apply erasure_subst_ty σ b
+| .ctor1 (.prj n) b => by simp; apply erasure_subst_ty σ b
+| .ctor2 .app t1 t2 => by
+    simp[Term.erase]
+    apply And.intro <;> try apply erasure_subst_ty
+| .ctor2 .apptc _ _ => by rfl
+| .cast _ _ t => by simp; apply erasure_subst_ty
+| .tbind .allc _ t => by simp[Term.erase]
+| .tbind .lamt _ t => by simp[Term.erase]; apply erasure_subst_ty
+| .mtch m n vm pmn vn => by
+    simp[Term.erase]; apply And.intro; funext;
+    apply (erasure_subst_ty σ <$> vm)
+    apply And.intro; funext;
+    apply Pattern.erasure_subst
+    funext;
+    apply erasure_subst_ty
+| .lam _ t => by simp[Term.erase]; apply erasure_subst_ty
+
+theorem erasure_subst_ty_su (b : Term) (t : Ty):
+  ‖b[su t ::+0σ]‖ = ‖b‖  := by apply erasure_subst_ty
+
 @[simp]
 theorem Subst.erasure_append {σ : Subst Term} {a : Action Term} :
   ‖a :: σ‖ = ‖a‖ :: ‖σ‖ := by
-  dsimp[Erasure.erase, Subst.erase]
+  simp[Erasure.erase, Subst.erase]
   congr
   funext n
   split <;> split
@@ -61,13 +95,28 @@ theorem Subst.erasure_cons {σ : Subst Term} : {ℓ : List Nat}  →
 @[simp]
 theorem Subst.erasure_compose_ren_right {σ : Subst Term} {r : Ren Term}:
   ‖σ ∘ r‖  = ‖σ‖ ∘ ‖r‖ := by 
-  dsimp[Erasure.erase, Subst.erase]
-  simp[Subst.compose_ren_right]
+  simp[Erasure.erase, Subst.erase, Subst.compose_ren_right]
   funext x
   cases σ.act x <;> simp[Ren.erase]
   apply Term.erasure_rmap
 
-theorem Subst.erasure_sub_lift {σ : Subst Term} {n : Nat}:
+@[simp]
+theorem Subst.erasure_hcompose_ren {σ : Subst Term} {r : Ren Ty}:
+  ‖σ ◾r‖  = ‖σ‖ := by 
+  simp[Erasure.erase, Subst.erase]
+  funext x
+  cases σ.act x <;> simp
+  apply erasure_ren_ty
+
+@[simp]
+theorem Subst.erasure_hcompose {σ : Subst Term} {τ : Subst Ty}:
+  ‖σ ◾τ‖  = ‖σ‖ := by 
+  simp[Erasure.erase, Subst.erase]
+  funext x
+  cases σ.act x <;> simp
+  apply erasure_subst_ty
+
+theorem Subst.erasure_sub_lift (σ : Subst Term) (n : Nat):
   ‖σ.lift n‖ = ‖σ‖.lift n := by 
   simp[Erasure.erase, Subst.erase, Subst.lift]
   funext n
@@ -90,36 +139,19 @@ theorem Subst.erasure_sub_lift {σ : Subst Term} {n : Nat}:
       apply Term.erasure_rmap
 
 @[simp]
-theorem Subst.erasure_hcompose {σ1 σ2 : Subst Term} {τ : Subst Ty} :
-  ‖σ1‖ = ‖σ2‖ →
-  ‖σ1 ◾τ‖ = ‖σ2 ◾τ‖ := by
+theorem Subst.erasure_lift_congr (σ1 σ2 : Subst Term) :
+  ‖σ1‖ = ‖σ2‖ → ‖σ1.lift‖ = ‖σ2.lift‖ := by
   intros h
-  sorry
-  -- match t with
-  -- | #x =>
-  --   simp
-  --   simp[Erasure.erase, Subst.erase] at h
-  --   replace h := congrFun h  x
-  --   split at h <;> split at h <;> try contradiction
-  --   case _ => grind only
-  --   case _ _ h1 _ _ h2 =>
-  --     injection h with a_eq
-  --     simp[h1, h2, a_eq]
-  -- | d#x | .ctor0 .. => rfl
-  -- | .ctor1 (.appt _) .. =>
-  --   simp[Term.erase]
-  --   apply Term.erasure_smap_congr
-  --   simp[h]
-  -- | .mtch .. =>
-  --   simp[Term.erase]
-  --   apply And.intro
-  --   funext n
-  --   apply Term.erasure_smap_congr h
-  --   funext n
-  --   · apply Term.erasure_smap_congr
-  --     repeat sorry
-  -- | _ => sorry
-  --
+  simp
+  simp[h]
+
+@[simp]
+theorem Subst.erasure_hcompose_congr (σ1 σ2 : Subst Term) (τ : Subst Ty) :
+  ‖σ1‖ = ‖σ2‖ → ‖σ1 ◾τ‖ = ‖σ2 ◾ τ‖ := by
+  intros h
+  simp
+  simp[h]
+
 @[simp]
 theorem Term.erasure_smap_congr {σ1 σ2 : Subst Term} {t : Term} :
   ‖σ1‖ = ‖σ2‖ →
@@ -136,19 +168,42 @@ theorem Term.erasure_smap_congr {σ1 σ2 : Subst Term} {t : Term} :
       injection h with a_eq
       simp[h1, h2, a_eq]
   | d#x | .ctor0 .. => rfl
+  | .spctor .. =>
+    simp[Term.erase]
+    funext n <;> apply Term.erasure_smap_congr h
+  | .ctor1 (.prj n) .. => 
+    simp[Term.erase]
+    apply Term.erasure_smap_congr h 
   | .ctor1 (.appt _) .. =>
     simp[Term.erase]
     apply Term.erasure_smap_congr
     simp[h]
-  | .mtch .. =>
+  | .ctor2 .app .. => 
+    simp[Term.erase]
+    apply And.intro <;> apply Term.erasure_smap_congr h
+  | .ctor2 .apptc .. => simp[Term.erase]
+  | .lam x t =>
+    simp[Term.erase]
+    let lem1 : ‖σ1.lift‖ = ‖σ2.lift‖ := Subst.erasure_lift_congr σ1 σ2 h
+    let lem2 := Term.erasure_smap_congr lem1 (t := t)
+    simp at lem2
+    simp[lem2]
+  | .tbind .lamt .. =>
+    simp[Term.erase]
+    apply Term.erasure_smap_congr
+    simp[h]
+  | .tbind .allc .. => simp[Term.erase]
+  | .cast .. =>
+    simp[Term.erase]
+    apply Term.erasure_smap_congr h
+  | .mtch m n vm pmn .. =>
     simp[Term.erase]
     apply And.intro
     funext n
     apply Term.erasure_smap_congr h
     funext n
     · apply Term.erasure_smap_congr
-      repeat sorry
-  | _ => sorry
+      simp[h]
 
 theorem erasure_lift_weaken
   {σ1 σ2 : Subst Term} 
@@ -164,93 +219,16 @@ theorem erasure_lift_weaken
   let lem4 := Subst.erasure_compose_ren_right (σ := σ2) (r := Ren.add Term n)
   simp[lem1, lem2, lem3, lem4, h]
 
-theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) : {t : Term} →
-  ‖t[σ ◾ r]‖ = ‖t[σ]‖
-| #x => by 
+theorem erasure_hcompose_ren (r : Ren Ty) (σ : Subst Term) {t : Term} :
+  ‖t[σ ◾ r]‖ = ‖t[σ]‖ := by 
+  apply Term.erasure_smap_congr
   simp
-  have lem1 := erasure_ren_ty (t := σ.act x) (r := r)
-  simp at lem1
-  simp[lem1]
-| d#x | .ctor0 .. => by simp
-| .ctor1 v _ => by
-  cases v <;> simp[Term.erase] <;> apply erasure_hcompose_ren
-| .ctor2 .app t1 t2 => by
-  simp[Term.erase]
-  apply And.intro
-  iterate 2 apply erasure_hcompose_ren
-| .spctor .. => by
-  simp[Term.erase]
-  funext n
-  apply erasure_hcompose_ren
-| .ctor2 .apptc t1 t2 => by simp[Term.erase]
-| .lam _ t => by 
-  simp[Erasure.erase, Term.erase]
-  let lem1 := erasure_hcompose_ren (t := t) (σ := σ.lift)
-  simp at lem1
-  apply lem1
-| .tbind .lamt _ t => by
-  simp[Term.erase]
-  let lem1 := erasure_hcompose_ren (r ∘ Ren.succ Ty) σ (t := t)
-  let lem2 := erasure_hcompose_ren (Ren.succ Ty) σ (t := t)
-  simp at lem1
-  simp at lem2
-  simp[lem1, lem2]
-| .tbind .allc _ _ => by simp[Term.erase]
-| .cast .. => by simp; apply erasure_hcompose_ren
-| .mtch n m vm pmn vn => by
-  simp[Erasure.erase, Term.erase]
-  apply And.intro
-  · funext
-    apply erasure_hcompose_ren
-  · funext k
-    apply Term.erasure_smap_congr
-    -- let lem1 := erasure_lift_weaken
-    --   (n := (pmn k).bind)
-    --   (t := vn k)
-    --   (erasure_hcompose_ren (σ := σ) (r := r))
-    -- simp at lem1
-
-    repeat sorry
-    -- apply erasure_mtch_weaken
-    -- apply erasure_hcompose_ren
-
-theorem Pattern.erasure_subst (σ : Subst Ty) : (m : Nat) → (pmn : Pattern m) →
-  ‖pmn.smap σ‖ = ‖pmn‖
-| 0, .nil => by rfl
-| n + 1, .cons _ _ => by
-  simp[Erasure.erase, Pattern.erase]
-  apply Pattern.erasure_subst
-
-theorem erasure_subst_ty (σ : Subst Ty) : (b : Term) → ‖b[σ]‖ = ‖b‖
-| #x | d#x | .ctor0 _ => by rfl
-| .spctor v s v1 v2 ts => by
-  simp [Term.erase]; funext;
-  apply ((fun b' => erasure_subst_ty σ b') <$> ts)
-| .ctor1 (.appt _) b => by simp[Term.erase]; apply erasure_subst_ty σ b
-| .ctor1 (.prj n) b => by simp; apply erasure_subst_ty σ b
-| .ctor2 .app t1 t2 => by
-    simp[Term.erase]
-    apply And.intro <;> try apply erasure_subst_ty
-| .ctor2 .apptc _ _ => by rfl
-| .cast _ _ t => by simp; apply erasure_subst_ty
-| .tbind .allc _ t => by simp[Term.erase]
-| .tbind .lamt _ t => by simp[Term.erase]; apply erasure_subst_ty
-| .mtch m n vm pmn vn => by
-    simp[Term.erase]; apply And.intro; funext;
-    apply (erasure_subst_ty σ <$> vm)
-    apply And.intro; funext;
-    apply Pattern.erasure_subst
-    funext;
-    apply erasure_subst_ty
-| .lam _ t => by simp[Term.erase]; apply erasure_subst_ty
-
-theorem erasure_subst_ty_su (b : Term) (t : Ty):
-  ‖b[su t ::+0σ]‖ = ‖b‖  := by apply erasure_subst_ty
 
 theorem erasure_sub_unit (σ : Subst Untyped.Term) :
   (λ#0)[σ] = λ#0 := by
   simp[LeanSubst.smap, Untyped.Term.from_action]
 
+-- TODO: simplify using smap_congr!
 theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   ‖t[σ ◾ τ]‖ = ‖t[σ]‖
 | #x => by 
@@ -291,24 +269,8 @@ theorem erasure_hcompose (τ : Subst Ty) (σ : Subst Term) : {t : Term} →
   · funext
     apply erasure_hcompose
   · funext k
-    generalize hs : (0.._ ++ (σ ◾ τ) ∘ Ren.add Term _) = s
-    generalize hs' : (0.._ ++ σ ∘ Ren.add Term _) = s'
-    let lem1 := erasure_hcompose
-      (σ := s) (t := vm k)
-    let lem2 := erasure_hcompose
-      (σ := s') (t := vm k)
-    simp at lem1
-    simp at lem2
-    simp[lem1, lem2]
-    subst s
-    subst s'
-    let lem3 := erasure_lift_weaken
-      (σ1 := σ ◾ τ) (σ2 := σ) 
-      (n := (pmn k).bind)
-      (t := vm k)
-      sorry
-    simp at lem3
-    simp[lem3] 
+    apply Term.erasure_smap_congr
+    simp
 
 theorem erasure_smap (σ : Subst Term) (t : Term) :
   ‖t[σ]‖ = ‖t‖[‖σ‖]   :=
