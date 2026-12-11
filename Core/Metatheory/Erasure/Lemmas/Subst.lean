@@ -19,7 +19,24 @@ theorem Term.erasure_sub_append {σ : Subst Term} {a : Action Term} :
   congr
   funext n
   split <;> split
-  repeat sorry
+  case _ heq =>
+    simp[Action.erase]
+    split
+    case _ n1 n2 _ _ n3 =>
+      simp at heq
+      simp[heq]
+    contradiction
+  case _ heq =>
+    simp
+    split
+    repeat sorry
+  case _ heq =>
+    simp[Action.erase]
+    split
+    · simp at heq
+    · injection heq; grind only
+  case _ =>
+    sorry
 
 theorem Term.erasure_sub_cons {σ : Subst Term} : {ℓ : List Nat}  →
   ‖ℓ ++ σ‖ = ℓ ++ ‖σ‖
