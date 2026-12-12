@@ -89,7 +89,7 @@ def Core.Ty.synth_coercion (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.T
 -- should satisfy the property if Core.Ty.ty_match n τ1 τ2 = some σ -> τ1[σ] = τ2
 -- all variables above n are untouchables as they are bound
 -- TODO: Depricate this function and make use of unify?
-def Core.Ty.ty_match (n : Nat) : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
+def Core.Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
   := Core.Ty.unify
 -- | t#v, τ =>
 --   if v < n then
@@ -112,21 +112,17 @@ def Core.Ty.ty_match (n : Nat) : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  
 
 
 #eval do
-  let σ <- Core.Ty.ty_match 0 (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
+  let σ <- Core.Ty.ty_match (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
   let σ' <- Core.Ty.unify (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
   return ((t#0)[σ], (t#0)[σ'])
 
 
 def find_matching_insts (τ : Core.Ty) : Core.GlobalEnv -> List String
 | [] => []
-| .cons (.octor x ⟨na, Ks1, nb, Ks2, nc, Ts, R⟩) tl  =>
+| .cons (.octor x ⟨_, _, _, _, _, _, R⟩) tl
+| .cons (.openm x ⟨_, _, _, _, _, _, R⟩) tl  =>
   let is := find_matching_insts τ tl
-  if (Core.Ty.ty_match nb R τ).isSome then x :: is
-  else is
-| .cons (.openm x ⟨na, Ks1, nb, Ks2, nc, Ts, R⟩) tl  =>
-  let is := find_matching_insts τ tl
-  if (Core.Ty.ty_match nb R τ).isSome && x != "loop" then x :: is
-  else is
+  if (Core.Ty.ty_match R τ).isSome && x != "loop" then x :: is else is
 | .cons _ tl => find_matching_insts τ tl
 
 def check_class_type (G : Core.GlobalEnv) (τ : Core.Ty) : Bool :=
@@ -228,9 +224,8 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
                     (Ts'.map (λ τ => match τ with
                             | Core.Ty.eq K τ τ' => Option.toTM ("synth_term' fail match: " ++ Std.Format.line
                                   ++ τ.repr max_prec ++ " " ++ τ'.repr max_prec ++ Std.Format.line
-                                  ++ nb.repr
                                   ++ Ts'.repr max_prec)
-                                  $ Core.Ty.ty_match nb τ' τ
+                                  $ Core.Ty.ty_match τ' τ
                             | _ => return (Subst.id Core.Ty))).sequence
                 let σsE' : Vec (Subst Core.Ty) nc <- σsE
                 let σsE'': Subst Core.Ty := σsE'.foldr (init := Subst.id Core.Ty) (λ σ acc => Subst.compose acc σ)
