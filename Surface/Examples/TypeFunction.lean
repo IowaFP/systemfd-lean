@@ -11,6 +11,9 @@ namespace Surface.Examples.TypeFunction
 
 def TypeFunctionCtx : GlobalEnv := [
 
+  -- FIX ME, improvement can also happen due to inst Decls, not just whats in the local context
+  -- .defn "fnot" (∀[★] (((gt#"F" • gt#"Int") • t#0) -:> (t#0 -:> t#0))) (Λˢ[★]λˢ[((gt#"F" • gt#"Int") • t#0)] (g`#"not" `•ᵤ #() `•ₑ #() `•ₜ .nil)),
+
   .instDecl "FMM" ⟨2 , #(★, ★), 2, #(★, ★),
           3, #(t#3 ~[★]~ (gt#"Maybe" • t#1), t#2 ~[★]~ (gt#"Maybe" • t#0), (gt#"F" • t#1) • t#0),
              ((gt#"F" • t#3) • t#2)⟩ [],

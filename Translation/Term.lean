@@ -382,7 +382,16 @@ def Surface.Term.type_directed_translate
         else .error "translate synth"
       | .error c => .error c
     else .error $ "openm translate if " ++ m.repr ++ " " ++ " " ++ n.repr ++ " " ++ n'.repr -- ++ " " ++ p.repr ++ " " ++ p'.repr
-  | _ => .error "openm translate"
+  | .some (.defn s τ' T) => do
+    let c <- Option.toTM ("global synth_coercion" ++ Std.Format.line
+            ++ "G :" ++ G.repr max_prec ++  Std.Format.line
+            ++ "Δ : " ++ Δ.repr max_prec ++ Std.Format.line
+            ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
+            ++ "τ exp : " ++ τ.repr max_prec ++ Std.Format.line
+            ++ "τ given : " ++  τ'.repr max_prec ++ Std.Format.line)
+             $ Core.Ty.synth_coercion G Δ Γ τ' τ
+    return (Core.Term.cast t#0 c d#s)
+  | _ => .error "global translate"
 
 | .lamt K t => do
   match τ with

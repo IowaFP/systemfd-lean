@@ -595,8 +595,8 @@ def EqGraph.ask (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv) (eG : E
     else  -- different class
       none
 
--- Rebuild the graph to saturage equalities. This saturation process is not (/cannot be) done during process_equation above
--- partial becuase we cannot yet prove that this really reacges a fixed point.
+-- Rebuild the graph to saturate equalities. This saturation process is not (/cannot be) done during process_equation above
+-- partial becuase we cannot yet prove that this really reaches a fixed point.
 partial def EqGraph.rebuild {G : GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : EqGraph G Δ Γ) : Option (EqGraph G Δ Γ) := do
   let addedEqn := false
   let eG' <- eG.nodes.foldrM (init := eG) (λ n acc => do

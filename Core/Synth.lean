@@ -225,7 +225,7 @@ def mkPairs {α : Type u} : List α -> List (α × α)
 | [] => []
 | .cons x xs => xs.map ( (x, ·) ) ++ mkPairs xs
 
-def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Ppcc.EqGraph G Δ Γ): Option (List (Term × Ty))
+def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Ppcc.EqGraph G Δ Γ): Option (List ((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ))
 := G.foldlM (init := []) (λ acc x => match x with
     | .openm x ⟨_, Ks1, 0, #(), 2, #(T1, T2), τ1 ~[K]~ τ2⟩ => do
       let (C, _) <- T1.spine
@@ -236,7 +236,7 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
       --
       -- Step 1.
       -- Obtain pairwise things in Γ such that they belong to the same class as T1 T2
-        let candidates : List (Term × Ty) := (mkPairs Γ.zipIdx).filterMap (λ p : (Ty × Nat) × Ty × Nat =>
+        let candidates : List (((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ)) := (mkPairs Γ.zipIdx).filterMap (λ p : (Ty × Nat) × Ty × Nat =>
           match p.1.1.spine, p.2.1.spine with
           | .some (C1, _), .some (C2, _) =>
             if C1 == C2 && C1 == C
@@ -253,8 +253,9 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
        --
        -- For each candiate
        -- check if the fundep can be applied to obtain a non-trivial equality
-       -- meaning τ1 and τ2 are different
-              if τ1' == τ2'
+       -- meaning τ1 and τ2 are genuinely different
+              let c := eG.ask G wf Δ Γ K τ1' τ2'
+              if c.isSome
               then none
               else
                 let τs := (List.range Ks1.length).reverse.map (λ x => (t#x)[σ])
@@ -262,14 +263,16 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
                 let t1 := Term.cast t#0 c1 #p.1.2
                 let t2 := Term.cast t#0 c2 #p.2.2
                 let t := openm! x τs #() #(t1, t2).to
-                let τ_inf <- t.infer_type G Δ Γ -- cheating?
-                if τ_inf == τ1' ~[K]~ τ2'
-
+                match h : t.infer_type G Δ Γ with -- Cheating?
+                | none => none
+                | some τ_inf =>
+                  if e : τ_inf == τ1' ~[K]~ τ2' then
+                  have
+                    lem := infer_type_sound wf h
          -- Step 3.
          -- Return the witness term along with the equality that it witnesses
-
-                then return ⟨t, τ1' ~[K]~ τ2'⟩
-                else none
+                    return ⟨t, τ1' ~[K]~ τ2', by simp at e; subst e; apply lem⟩
+                  else none
             else none
           | _, _ => none)
 
@@ -282,12 +285,15 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
 -- Check if there is an equality that can be discovered by using fundep function in G
 -- and some evidences in Γ
 -- Ideally I want this to be an EqGraph -> EqGraph function as there should be no failure
-def improvement {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Core.Ppcc.EqGraph G Δ Γ) :
+partial def improvement {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Core.Ppcc.EqGraph G Δ Γ) :
    Option (Core.Ppcc.EqGraph G Δ Γ) := do
-
    let fds <- fundep_candidates wf eG
-   let eG' <- fds.foldlM (init := eG) (λ acc e => Core.Synth.EqGraph.process_ty G wf Δ Γ acc e.1 e.2)
-   return eG'
+   if fds.isEmpty
+   then return eG
+   else
+   -- we ought to saturate improvement
+   let eG' <- fds.foldlM (init := eG) (λ acc ⟨t, τ, j⟩ => Core.Synth.EqGraph.process_ty_no_infer G wf Δ Γ acc t τ j)
+   improvement wf eG'
 
 
 def build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :
@@ -303,7 +309,6 @@ def build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :
      let eG <- Γ.foldlM (λ acc T => acc.push_ty T) init
      (Γ.zipIdx).foldlM (init := eG) (λ acc (t, i) => do
          let eG <- EqGraph.process_ty G wf Δ Γ acc #i t
-         let eG <- eG.rebuild wf
          improvement wf eG)
    | none => none
 

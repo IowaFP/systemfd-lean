@@ -16,8 +16,14 @@ def LTCtor :  Term := g`#"LT" `•ᵤ #() `•ₑ #() `•ₜ .nil
 def GTCtor :  Term := g`#"GT" `•ᵤ #() `•ₑ #() `•ₜ .nil
 def EQCtor :  Term := g`#"EQ" `•ᵤ #() `•ₑ #() `•ₜ .nil
 
+def notTerm : Term := λˢ[  gt#"Bool" ]
+  mtch' #((`#0, gt#"Bool"))
+     #( (#(⟨"True", 0,  #(), 0, 0⟩) , FalseCtor)
+      , (#(⟨"False", 0 , #(), 0, 0⟩) , TrueCtor) )
 
 def benv : GlobalEnv := [
+  .defn "not" (gt#"Bool" -:> gt#"Bool") notTerm,
+
   .defn "test" (gt#"Bool" -:> gt#"Bool") ((g`#"eq" `•ᵤ #(gt#"Bool") `•ₑ #() `•ₜ .nil) `• TrueCtor :: gt#"Bool"),
 
   .defn "eqB" (gt#"Bool" -:> (gt#"Bool" -:> gt#"Bool")) (g`#"eq" `•ᵤ #(gt#"Bool") `•ₑ #() `•ₜ .nil) ,
