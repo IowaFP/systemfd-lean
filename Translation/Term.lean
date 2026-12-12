@@ -6,6 +6,7 @@ import Surface.Term
 import Core.Typing
 import Core.Synth
 import Core.Ty.Unify
+import Core.Ty.Match
 
 import Core.Util
 
@@ -89,8 +90,9 @@ def Core.Ty.synth_coercion (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.T
 -- should satisfy the property if Core.Ty.ty_match n τ1 τ2 = some σ -> τ1[σ] = τ2
 -- all variables above n are untouchables as they are bound
 -- TODO: Depricate this function and make use of unify?
-def Core.Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
-  := Core.Ty.unify
+-- def Core.Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
+--   := do let ⟨_, σ⟩ <- Ty.ty_match τ1 τ2
+--         return σ
 -- | t#v, τ =>
 --   if v < n then
 --   return ⟨λ x => if x == v then .su τ else .su t#v⟩
@@ -112,7 +114,7 @@ def Core.Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is 
 
 
 #eval do
-  let σ <- Core.Ty.ty_match (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
+  let ⟨_, σ⟩ <- Core.Ty.ty_match (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
   let σ' <- Core.Ty.unify (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
   return ((t#0)[σ], (t#0)[σ'])
 
@@ -225,7 +227,7 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
                             | Core.Ty.eq K τ τ' => Option.toTM ("synth_term' fail match: " ++ Std.Format.line
                                   ++ τ.repr max_prec ++ " " ++ τ'.repr max_prec ++ Std.Format.line
                                   ++ Ts'.repr max_prec)
-                                  $ Core.Ty.ty_match τ' τ
+                                  $ (Core.Ty.ty_match τ' τ).map (·.2) -- TODO: Need to do some existential escape check?
                             | _ => return (Subst.id Core.Ty))).sequence
                 let σsE' : Vec (Subst Core.Ty) nc <- σsE
                 let σsE'': Subst Core.Ty := σsE'.foldr (init := Subst.id Core.Ty) (λ σ acc => Subst.compose acc σ)

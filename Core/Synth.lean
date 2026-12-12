@@ -1,5 +1,6 @@
 import Core.Term
 import Core.Ty
+import Core.Ty.Match
 import Core.Global
 import Core.Typing
 import Core.Metatheory
@@ -224,57 +225,6 @@ def mkPairs {α : Type u} : List α -> List (α × α)
 | [] => []
 | .cons x xs => xs.map ( (x, ·) ) ++ mkPairs xs
 
-def List.tryM {α : Type w} {β : Type u} (as : List α)  (f : α → Option β) : Option (List β) :=
-  let rec @[specialize] loop
-    | [], bs => pure bs.reverse
-    | .cons a as, bs => do
-      match f a with
-      | none => loop as bs
-      | some a => loop as (a :: bs)
-  loop as []
-
-
--- This compose is special.
--- It "pastes" two substitutions together such that
--- the overlapping elems have to be exactly the same
--- The ranges of the substitutions do not change.
--- This function needs to take in the "support" of both the
--- substitutions and make sure the above property holds for the compose
--- operation.
-def Subst.paste (supp1 supp2 : Finset Nat) (σ1 σ2 : Subst Ty) : Option (Subst Ty) :=
-  let i := supp1.val.inter supp2.val
-  let b := i.toFinset.fold (· && ·) true (λ x => (t#x)[σ1] == (t#x)[σ2])
-  if b
-  then
-    some ⟨λ x =>
-            let t1 := (t#x)[σ1]
-            let t2 := (t#x)[σ2]
-            if t1 == t#x then su t2 else su t1 ⟩
-  else
-    none
-
-def Ty.ty_match_aux (supp : Finset Nat) : (τ1 τ2 : Core.Ty) -> Option (Finset Nat × Subst Core.Ty)
--- τ1 is the template, τ2 is the "ground" term
-| t#v, τ =>
-  return (insert v supp, ⟨λ x => if x == v then .su τ else .su t#x⟩)
-| gt#x, gt#y => if x == y then return (supp, Subst.id Core.Ty) else none
-| (A -:> B), (A' -:> B')
-| (.app A B), (.app A' B') => do
-  let ⟨supp1, σ1⟩ <- Ty.ty_match_aux supp A A'
-  let ⟨supp2, σ2⟩ <- Ty.ty_match_aux supp B B'
-  let σ <- Subst.paste supp1 supp2 σ1 σ2
-  return ⟨supp1 ∪ supp2, σ⟩
-| .eq K A B, .eq K' A' B' => do
-  if K == K' then
-  let ⟨supp1, σ1⟩ <- Ty.ty_match_aux supp A A'
-  let ⟨supp2, σ2⟩ <- Ty.ty_match_aux supp B B'
-  let σ <- Subst.paste supp1 supp2 σ1 σ2
-  return ⟨supp1 ∪ supp2, σ⟩
-  else none
-| _, _ => none
-
-def Ty.ty_match (τ1 τ2 : Core.Ty) : Option (Finset Nat × Subst Core.Ty) := Ty.ty_match_aux Finset.empty τ1 τ2
-
 def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Ppcc.EqGraph G Δ Γ): Option (List (Term × Ty))
 := G.foldlM (init := []) (λ acc x => match x with
     | .openm x ⟨_, Ks1, 0, #(), 2, #(T1, T2), τ1 ~[K]~ τ2⟩ => do
@@ -314,6 +264,10 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
                 let t := openm! x τs #() #(t1, t2).to
                 let τ_inf <- t.infer_type G Δ Γ -- cheating?
                 if τ_inf == τ1' ~[K]~ τ2'
+
+         -- Step 3.
+         -- Return the witness term along with the equality that it witnesses
+
                 then return ⟨t, τ1' ~[K]~ τ2'⟩
                 else none
             else none
@@ -354,7 +308,7 @@ def build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :
    | none => none
 
 
-namespace Core.EqGraph.Test
+namespace EqGraph.Test
 
 theorem CtxWf : ⊢ [] := by constructor
 
@@ -510,8 +464,6 @@ def test12 := do
 
 #guard test12 == some (t#4 ~[★]~ t#5)
 
-
-
-end Core.EqGraph.Test
+end EqGraph.Test
 
 end Core.Synth
