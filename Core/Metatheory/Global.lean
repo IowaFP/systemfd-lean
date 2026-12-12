@@ -659,5 +659,94 @@ theorem lookup_append_some_iff {G1 G2 : List Global} {e : Entry} (wf : ⊢ (G1 +
   Core.lookup x G1 = some e ∨ (Core.lookup x G1 = none ∧ Core.lookup x G2 = some e)
 := ⟨lookup_append_some wf, lookup_append_some_mpr⟩
 
+theorem lookup_some_weaken_append {G' G : GlobalEnv} (wf : ⊢ (G' ++ G)) :
+  lookup x G = some K -> lookup x G' = none
+:= by
+  intro h
+  induction G' <;> simp at *
+  case nil => simp [lookup]
+  case cons hd tl ih =>
+    cases hd
+    case data D _ ctors =>
+      cases wf; case _ wftl wfhd =>
+      cases wfhd; case _ h1 h2 h3 =>
+      simp [lookup_append_none] at h1; rcases h1 with ⟨h1a, h1b⟩
+      simp [lookup]
+      split
+      · subst x; replace ih := ih wftl;
+        simp [h1b] at h
+      · simp [Vec.foldr_or_val_eq_none];
+        apply And.intro; apply ih wftl;
+        intro v v_in_vs; replace v_in_vs := Vec.getElem_of_mem v_in_vs
+        rcases v_in_vs with ⟨i, v_in_vs⟩; simp at v_in_vs
+        split at v_in_vs
+        subst v; replace h3 := h3 i ctors[i].1 ctors[i].2 rfl;
+        rcases h3 with ⟨e1, e2, e3⟩; replace ih := ih wftl; subst x;
+        simp [Core.lookup_append_none] at e3;
+        simp [h] at e3
+        symm; apply v_in_vs
+    case odata =>
+      simp [Core.lookup]; split
+      · subst x; cases wf; case _ wf wfhd =>
+        simp; cases wfhd; case _ wfhd =>
+        replace ih := ih wf; simp [Core.lookup_append_none] at wfhd; simp [h] at wfhd
+      · cases wf; case _ wf _ => apply ih wf
+    case defn =>
+      cases wf; case _ wf wfhd =>
+      cases wfhd; case _ wfhd _ _ =>
+      simp [Core.lookup]; split
+      simp [Core.lookup_append_none] at wfhd; subst x; simp [h] at wfhd
+      apply ih wf
+    case openm =>
+      cases wf; case _ wf wfhd =>
+      cases wfhd; case _ wfhd _ =>
+      simp [Core.lookup]; split
+      simp [Core.lookup_append_none] at wfhd; subst x; simp [h] at wfhd
+      apply ih wf
+    case inst =>
+      cases wf; case _ wf wfhd =>
+      cases wfhd; case _ wfhd _ =>
+      apply ih wf
+    case octor =>
+      cases wf; case _ wftl wfhd =>
+      cases wfhd; case _ h1 h2 =>
+      simp [lookup_append_none] at h1; rcases h1 with ⟨h1a, h1b⟩
+      simp [lookup]
+      split
+      subst x; simp [h1b] at h
+      apply ih wftl
+
+theorem lookup_kind_weaken_list {G' G : GlobalEnv} (wf : ⊢ (G' ++ G))
+  : lookup_kind G x = some K -> lookup_kind (G' ++ G) x = some K
+:= by
+  intro h
+  unfold lookup_kind at h;
+  unfold lookup_kind;
+  generalize zdef : lookup x G = z at *
+  cases z <;> simp at h
+  case _ z =>
+  have lem : lookup x G' = none := lookup_some_weaken_append wf zdef
+  have lem_lk := Core.lookup_append_weaken_left lem zdef
+  simp [lem_lk]; apply h
+
+theorem Kinding.weaken_global_list {G' G : GlobalEnv} (wf : ⊢ (G' ++ G)) : G&Δ ⊢ A : K -> (G' ++ G)&Δ ⊢ A : K
+| var h => var h
+| global h => global $ lookup_kind_weaken_list wf h
+| arrow j1 j2 => arrow (j1.weaken_global_list wf) (j2.weaken_global_list wf)
+| all j1 => all (j1.weaken_global_list wf)
+| app j1 j2 => app (j1.weaken_global_list wf) (j2.weaken_global_list wf)
+| eq j1 j2 => eq (j1.weaken_global_list wf) (j2.weaken_global_list wf)
+
+theorem Ty.data?_global_weaken_list {G1 G : GlobalEnv} (wf : ⊢ (G1 ++ G))
+  : Ty.data? c G A -> Ty.data? c (G1 ++ G) A
+:= by
+  intro h
+  induction G1
+  simp; apply h
+  case _ hd tl ih =>
+    have wf' := wf
+    cases wf'; case _ wf' _ =>
+    replace ih := ih wf'
+    apply Ty.data?_global_weaken wf ih
 
 end Core
