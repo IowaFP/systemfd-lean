@@ -13,8 +13,9 @@ import Translation.Global.Lemmas.IC
 
 namespace Translation
 
-theorem translate_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} {G'' : Core.GlobalEnv} (wf : ⊢ G) : ⟦ G ⟧ = .ok G' ->
-  ⟦ G' ⟧ = .ok G'' ->
+theorem translate_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} {G'' : Core.GlobalEnv} (wf : ⊢ G) :
+  translate_SI G = .ok G' ->
+  translate_IC G' = .ok G'' ->
   ⊢ G''
 := by
   intro h1 h2
@@ -24,8 +25,8 @@ theorem translate_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv}
 
 
 theorem translate_open_exhaustive_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} {G'' : Core.GlobalEnv} (wf : ⊢ G) :
-  ⟦ G ⟧ = .ok G' ->
-  ⟦ G' ⟧ = .ok G'' ->
+  translate_SI  G = .ok G' ->
+  translate_IC G' = .ok G'' ->
   Ω G''
 := by
   intro h1 h2
@@ -38,9 +39,9 @@ theorem translate_open_exhaustive_sound {G : Surface.GlobalEnv} {G' : Intermedia
 #print axioms translate_wf_sound
 
 #print axioms SI.translate_SI_wf_sound
-#print axioms IC.translate_IC_wf_sound
-
 #print axioms SI.translate_SI_sound
+
+#print axioms IC.translate_IC_wf_sound
 #print axioms IC.translate_IC_sound
 
 end Translation

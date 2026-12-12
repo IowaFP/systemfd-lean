@@ -819,6 +819,78 @@ theorem SpineKinding.fundep_openm {mn : String} {dms : List (Fin kc)} {det : Fin
       clear lem;
       simp [Intermediate.Entry.is_data]
 
+theorem mk_inst_mths_SI_indexing2 {Γ' : Intermediate.GlobalEnv} :
+  mk_inst_mths_SI Γ' C iname mτs ts  = .ok insts ->
+  (∀ (k : Nat) i τ, insts[k]? = some i -> mτs[k]? = some τ ->
+    (i.1 = τ.1 ∧ i.2.1 = τ.2.2.2.2.2.1))
+:= by
+  intro h k hk
+  fun_induction mk_inst_mths_SI generalizing insts k
+  intro k i τ; cases h; cases hk; cases i
+  case _ mτs ts ih =>
+    simp [bind, Except.bind_eq_ok_iff] at h;
+    rcases h with ⟨is, h1, h2⟩
+    split at h2 <;> try simp at h2
+    case _ e =>
+    subst e;
+    simp [Except.bind_eq_ok_iff] at h2; rcases h2 with ⟨m_τs, h2, h3, h4, h5⟩; cases h5;
+    cases k <;> simp at *
+    replace h4 := mk_inst_mth_SI_shape h4;
+    rcases h2 with ⟨pat, h2, e1, e2, h3⟩
+    grind
+    sorry
+    sorry
+  cases h
+
+theorem mk_inst_scs_SI_indexing2 {Γ' : Intermediate.GlobalEnv} :
+  mk_inst_scs_SI Γ' C iname mτs  = .ok insts ->
+  (∀ (k : Nat) i τ, insts[k]? = some i -> mτs[k]? = some τ ->
+    (i.1 = τ.1 ∧ i.2.1 = τ.2.2.2.2.2.1))
+:= by
+  intro h k inst τ h1 h2
+  fun_induction mk_inst_scs_SI generalizing insts k inst τ
+  cases h; cases inst; cases h1
+  case _ mτs ts ih =>
+    simp [bind, Except.bind_eq_ok_iff] at h;
+    rcases h with ⟨is, h3, h4⟩
+    rcases h4 with ⟨p, h4, h5, h6⟩; cases h6
+    cases k <;> simp at *
+    have lem := mk_inst_sc_SI_shape h5;
+    subst inst τ
+    · simp; unfold mk_inst_sc_SI at h5;
+      split at h5 <;> try simp at h5
+      simp;
+      split at h5 <;> try simp at h5
+      simp [bind, Except.bind_eq_ok_iff] at h5;
+      rcases h5 with ⟨T_h, T_tys, h4⟩;
+      rcases h4 with ⟨_, R_h, R_tys, h5, h6⟩
+      split at h6 <;> try simp at h6
+      cases h6; simp
+    case _ k => apply ih h3 k; apply h1; apply h2
+
+
+theorem mk_inst_mths_SI_indexing {Γ' : Intermediate.GlobalEnv} :
+  (p : mk_inst_mths_SI Γ' C iname mτs ts  = .ok insts) ->
+  (∀ k : Nat, (hi : k < mτs.length) ->
+    (insts[k]'(by have lem := mk_inst_mths_SI_length p; grind)).1 = mτs[k].1 ∧
+    (insts[k]'(by have lem := mk_inst_mths_SI_length p; grind)).2.1 = mτs[k].2.2.2.2.2.1)
+:= by
+  intro h k hk
+  have l := mk_inst_mths_SI_length h
+  have lem :=  mk_inst_mths_SI_indexing2 h k (insts[k]) (mτs[k]) (by grind) (by grind)
+  apply lem
+
+theorem mk_inst_scs_SI_indexing {Γ' : Intermediate.GlobalEnv} :
+  (p : mk_inst_scs_SI Γ' C iname mτs  = .ok insts) ->
+  (∀ k : Nat, (hi : k < mτs.length) ->
+    (insts[k]'(by have lem := mk_inst_scs_SI_length p; grind)).1 = mτs[k].1 ∧
+    (insts[k]'(by have lem := mk_inst_scs_SI_length p; grind)).2.1 = mτs[k].2.2.2.2.2.1)
+:= by
+  intro h k hk
+  have l := mk_inst_scs_SI_length h
+  have lem :=  mk_inst_scs_SI_indexing2 h k (insts[k]) (mτs[k]) (by grind) (by grind)
+  apply lem
+
 
 
 theorem translate_SI_wf_sound {G : Surface.GlobalEnv} {G' : Intermediate.GlobalEnv} (wf : ⊢ G) :
