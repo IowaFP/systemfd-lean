@@ -9,6 +9,9 @@ import Core.Ppcc.Basic
 import Core.Infer
 import Core.Ty.Unify
 
+import Mathlib.Data.Finset.Basic
+import Mathlib.Data.Multiset.FinsetOps
+
 open LeanSubst
 open Lilac
 
@@ -135,16 +138,11 @@ decreasing_by
   subst e; simp
   simp; apply Vec.fun_sum_le; simp [<-Vec.get_to]; apply Vec.getElem_mem
 
-def EqGraph.process_ty (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv)
- (eG : Ppcc.EqGraph G Δ Γ) (t : Term) (T : Ty) :
+def EqGraph.process_ty_no_infer (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv)
+ (eG : Ppcc.EqGraph G Δ Γ) (t : Term) (T : Ty) (j : G&Δ, Γ ⊢ t : T) :
  Option (Ppcc.EqGraph G Δ Γ) := do
- match t0h : t.infer_type G Δ Γ with
- | some T' =>
-   if he : T == T'
-   then
-     match h2 : T with
-     | (T1 ~[K]~ T2) => do
-        have lem0 := infer_type_sound wf t0h
+  match h2 : T with
+  | (T1 ~[K]~ T2) => do
         let ⟨i1, rep_T1, K1, _ , _⟩ <- eG.get_rep wf T1
         let ⟨i2, rep_T2, K2, _, _⟩ <- eG.get_rep wf T2
         if rep_T1 == rep_T2
@@ -152,12 +150,23 @@ def EqGraph.process_ty (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv)
         else if h : K1 == K2 && K2 == K
         then by {
           simp at h; rcases h with ⟨e1, e2⟩; subst K1; subst K2
-          simp at he; subst he
           subst T;
-          let eG' := eG.process_equation G wf Δ Γ K T1 T2 ⟨t, lem0⟩
+          let eG' := eG.process_equation G wf Δ Γ K T1 T2 ⟨t, j⟩
           apply (eG'.map (·.rebuild wf)).join  }
         else none
-     | _ => return eG
+  | _ => return eG
+
+
+def EqGraph.process_ty (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv)
+ (eG : Ppcc.EqGraph G Δ Γ) (t : Term) (T : Ty) :
+ Option (Ppcc.EqGraph G Δ Γ) := do
+ match t0h : t.infer_type G Δ Γ with -- Cheating?
+ | some T' =>
+   if he : T == T' then
+     by { have lem0 := infer_type_sound wf t0h
+          simp at he; subst he
+          apply EqGraph.process_ty_no_infer G wf Δ Γ eG t T lem0
+        }
    else none
  | none => none
 
@@ -225,45 +234,46 @@ def List.tryM {α : Type w} {β : Type u} (as : List α)  (f : α → Option β)
   loop as []
 
 
-
 -- This compose is special.
 -- It "pastes" two substitutions together such that
 -- the overlapping elems have to be exactly the same
 -- The ranges of the substitutions do not change.
--- FIXME:
 -- This function needs to take in the "support" of both the
 -- substitutions and make sure the above property holds for the compose
 -- operation.
-def Subst.paste (σ1 σ2 : Subst Ty) : Option (Subst Ty) := some ⟨ λ x =>
-  let t1 := (t#x)[σ1]
-  let t2 := (t#x)[σ2]
-  if t1 != t#x then su t1 else su t2  ⟩
+def Subst.paste (supp1 supp2 : Finset Nat) (σ1 σ2 : Subst Ty) : Option (Subst Ty) :=
+  let i := supp1.val.inter supp2.val
+  let b := i.toFinset.fold (· && ·) true (λ x => (t#x)[σ1] == (t#x)[σ2])
+  if b
+  then
+    some ⟨λ x =>
+            let t1 := (t#x)[σ1]
+            let t2 := (t#x)[σ2]
+            if t1 == t#x then su t2 else su t1 ⟩
+  else
+    none
 
-  -- if t1 != t#x
-  -- then if t2 != t#x
-  --      then if t1 == t2 then ⟨λ y => if y == x then su t1 else su t#y⟩ else none
-  --      else ⟨λ y => if y == x then su t1 else su t#y⟩
-  -- else ⟨λ y => if y == x then su t2 else su t#y⟩
-
-
-def Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
-| t#v, τ => return ⟨λ x => if x == v then .su τ else .su t#x⟩
-| gt#x, gt#y => if x == y then return Subst.id Core.Ty else none
+def Ty.ty_match_aux (supp : Finset Nat) : (τ1 τ2 : Core.Ty) -> Option (Finset Nat × Subst Core.Ty)
+-- τ1 is the template, τ2 is the "ground" term
+| t#v, τ =>
+  return (insert v supp, ⟨λ x => if x == v then .su τ else .su t#x⟩)
+| gt#x, gt#y => if x == y then return (supp, Subst.id Core.Ty) else none
 | (A -:> B), (A' -:> B')
 | (.app A B), (.app A' B') => do
-  let σ1 <- Ty.ty_match A A'
-  let σ2 <- Ty.ty_match B B'
-  let σ <- Subst.paste σ1 σ2
-  return σ
+  let ⟨supp1, σ1⟩ <- Ty.ty_match_aux supp A A'
+  let ⟨supp2, σ2⟩ <- Ty.ty_match_aux supp B B'
+  let σ <- Subst.paste supp1 supp2 σ1 σ2
+  return ⟨supp1 ∪ supp2, σ⟩
 | .eq K A B, .eq K' A' B' => do
   if K == K' then
-  let σ1 <- Ty.ty_match A A'
-  let σ2 <- Ty.ty_match B B'
-  let σ <- Subst.paste σ1 σ2
-  return σ
+  let ⟨supp1, σ1⟩ <- Ty.ty_match_aux supp A A'
+  let ⟨supp2, σ2⟩ <- Ty.ty_match_aux supp B B'
+  let σ <- Subst.paste supp1 supp2 σ1 σ2
+  return ⟨supp1 ∪ supp2, σ⟩
   else none
 | _, _ => none
 
+def Ty.ty_match (τ1 τ2 : Core.Ty) : Option (Finset Nat × Subst Core.Ty) := Ty.ty_match_aux Finset.empty τ1 τ2
 
 def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Ppcc.EqGraph G Δ Γ): Option (List (Term × Ty))
 := G.foldlM (init := []) (λ acc x => match x with
@@ -283,9 +293,9 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
             then do
               let ⟨T1r, _, c1, _⟩ <- eG.get_rep_view_or_same wf p.1.1
               let ⟨T2r, _, c2, _⟩ <- eG.get_rep_view_or_same wf p.2.1
-              let σ1 <- Ty.ty_match T1 T1r
-              let σ2 <- Ty.ty_match T2 T2r
-              let σ <- Subst.paste σ1 σ2
+              let ⟨supp1, σ1⟩ <- Ty.ty_match T1 T1r
+              let ⟨supp2, σ2⟩ <- Ty.ty_match T2 T2r
+              let σ <- Subst.paste supp1 supp2 σ1 σ2
               let τ1' := τ1[σ]
               let τ2' := τ2[σ]
 
@@ -294,9 +304,6 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
        -- For each candiate
        -- check if the fundep can be applied to obtain a non-trivial equality
        -- meaning τ1 and τ2 are different
-       -- let eqs := candidates.mapM (λ p : (Ty × Nat) × Ty × Nat => do )
-       -- use the nontrivial equality to rebuild the eq graph
-
               if τ1' == τ2'
               then none
               else
@@ -325,10 +332,8 @@ def improvement {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (e
    Option (Core.Ppcc.EqGraph G Δ Γ) := do
 
    let fds <- fundep_candidates wf eG
-
    let eG' <- fds.foldlM (init := eG) (λ acc e => Core.Synth.EqGraph.process_ty G wf Δ Γ acc e.1 e.2)
-
-   eG'.rebuild wf
+   return eG'
 
 
 def build_eq_graph (G : GlobalEnv) (Δ : KindEnv) (Γ : TyEnv) :

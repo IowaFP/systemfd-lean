@@ -8,6 +8,7 @@ import Surface.Examples.Common
 namespace Surface.Examples.Add
 
 def add_env : GlobalEnv := [
+
   -- instance Add m n p => Add (Succ m) n (Succ p)
   .instDecl "AddSuccMN" ⟨3, #(★, ★, ★), 2, #(★, ★),
          3, #(t#4 ~[★]~ (gt#"Succ" • t#1), t#2 ~[★]~ (gt#"Succ" • t#0), ((gt#"Add" • t#1) • t#3) • t#0),
