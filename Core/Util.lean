@@ -315,6 +315,9 @@ theorem mapM_getElem? {f : α -> Option β} {Γ : List α} {Δ : List β} :
   apply h
   apply ih; rw[<-List.mapM'_eq_mapM]; apply h3; apply h3
 
+def mkPairs {α : Type u} : List α -> List (α × α)
+| [] => []
+| .cons x xs => xs.map ( (x, ·) ) ++ mkPairs xs
 
 theorem uniqueness_weaken {α : Type u} {l  : List α} {mn : α} :
   (∀ i (hi : i < l.length), mn ≠ l[i]) ->
