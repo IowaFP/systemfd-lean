@@ -226,7 +226,24 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
     · simp
     · simp; replace lk := lookup_openm_implies_scrutinees_open_type wf lk'; apply lk
     simp
-
+  case _ h1 => -- defn
+    have e := Core.lookup_name_agrees h1
+    simp [Core.Entry.name] at e; subst e
+    simp [Functor.map, Except.map_eq_ok_iff] at h; rcases h with ⟨c, h2, h3⟩
+    subst h3
+    simp [Option.toTM_some_eq_ok_iff] at h2;
+    replace h2 := synth_coercion_sound h2
+    rcases h2 with ⟨K, j2, j3, j4⟩
+    have lem := Core.EntryWf.from_lookup wf h1
+    cases lem; case _ h3 h4 h5 =>
+    have e := Core.Kinding.unique j3 h3.extend; subst e
+    apply Core.Typing.cast (K := ★)
+    · apply Core.Kinding.var; simp
+    · apply j2
+    · simp; apply Core.Typing.defn;
+      · simp [Core.lookup_defn, h1]; rfl
+      · apply j3
+    · simp
   case _ ih => -- lamt
     simp [bind, Except.bind_eq_ok_iff] at h; rcases h with ⟨t'', h1, h2⟩
     rcases h2 with ⟨e1, e2⟩; subst e2; cases e1
