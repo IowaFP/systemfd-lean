@@ -10,6 +10,8 @@ import Core.Ppcc.Basic
 import Core.Infer
 import Core.Ty.Unify
 
+import Core.Util
+
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Multiset.FinsetOps
 
@@ -221,10 +223,6 @@ theorem synth_coercion_term_sound :
  · cases j
 
 
-def mkPairs {α : Type u} : List α -> List (α × α)
-| [] => []
-| .cons x xs => xs.map ( (x, ·) ) ++ mkPairs xs
-
 def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Ppcc.EqGraph G Δ Γ): Option (List ((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ))
 := G.foldlM (init := []) (λ acc x => match x with
     | .openm x ⟨_, Ks1, 0, #(), 2, #(T1, T2), τ1 ~[K]~ τ2⟩ => do
@@ -236,7 +234,7 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
       --
       -- Step 1.
       -- Obtain pairwise things in Γ such that they belong to the same class as T1 T2
-        let candidates : List (((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ)) := (mkPairs Γ.zipIdx).filterMap (λ p : (Ty × Nat) × Ty × Nat =>
+        let candidates : List (((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ)) := Γ.zipIdx.mkPairs.filterMap (λ p : (Ty × Nat) × Ty × Nat =>
           match p.1.1.spine, p.2.1.spine with
           | .some (C1, _), .some (C2, _) =>
             if C1 == C2 && C1 == C
