@@ -119,7 +119,10 @@ theorem synth_type_sound (wf : ⊢ G):
   · intro i; replace j7 := j7 i;
     have e : ts.to i = ts[i] := by apply Vec.to_get_elem
     rw [<-e] at j7; replace j7 := synth_type_sound wf j7; grind
-  · simp; sorry -- some lemma about return type of spine type
+  · simp; simp [lookup_ctor?, j8, Entry.ctor?]; simp [Ty.data?] at h5;
+    split at h5 <;> try simp at h5
+    case _ h6 =>
+    simp [h6]
   · simp; sorry -- should be constructible from the fact that R is the return type of the spine
   simp
 
@@ -131,8 +134,6 @@ termination_by
 decreasing_by
   subst e; simp
   simp; apply Vec.fun_sum_le; simp [<-Vec.get_to]; apply Vec.getElem_mem
-
-
 
 def EqGraph.process_ty (G : GlobalEnv) (wf : ⊢ G) (Δ : KindEnv) (Γ : TyEnv)
  (eG : Ppcc.EqGraph G Δ Γ) (t : Term) (T : Ty) :
@@ -223,8 +224,26 @@ def List.tryM {α : Type w} {β : Type u} (as : List α)  (f : α → Option β)
       | some a => loop as (a :: bs)
   loop as []
 
-def Subst.unsafe_compose (σ1 σ2 : Subst Ty) : Subst Ty :=
-  ⟨λ x => if (t#x)[σ1] != t#x then su (t#x)[σ1] else su (t#x)[σ2] ⟩
+
+
+-- This compose is special.
+-- It "pastes" two substitutions together such that
+-- the overlapping elems have to be exactly the same
+-- The ranges of the substitutions do not change.
+-- FIXME:
+-- This function needs to take in the "support" of both the
+-- substitutions and make sure the above property holds for the compose
+-- operation.
+def Subst.paste (σ1 σ2 : Subst Ty) : Option (Subst Ty) := some ⟨ λ x =>
+  let t1 := (t#x)[σ1]
+  let t2 := (t#x)[σ2]
+  if t1 != t#x then su t1 else su t2  ⟩
+
+  -- if t1 != t#x
+  -- then if t2 != t#x
+  --      then if t1 == t2 then ⟨λ y => if y == x then su t1 else su t#y⟩ else none
+  --      else ⟨λ y => if y == x then su t1 else su t#y⟩
+  -- else ⟨λ y => if y == x then su t2 else su t#y⟩
 
 
 def Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
@@ -234,21 +253,23 @@ def Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the t
 | (.app A B), (.app A' B') => do
   let σ1 <- Ty.ty_match A A'
   let σ2 <- Ty.ty_match B B'
-  return (Subst.unsafe_compose σ1 σ2)
+  let σ <- Subst.paste σ1 σ2
+  return σ
 | .eq K A B, .eq K' A' B' => do
   if K == K' then
   let σ1 <- Ty.ty_match A A'
   let σ2 <- Ty.ty_match B B'
-  return (Subst.unsafe_compose σ1 σ2)
+  let σ <- Subst.paste σ1 σ2
+  return σ
   else none
 | _, _ => none
 
 
 def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Ppcc.EqGraph G Δ Γ): Option (List (Term × Ty))
 := G.foldlM (init := []) (λ acc x => match x with
-    | .openm x ⟨na, Ks1, nb, Ks2, 2, #(T1, T2), τ1 ~[K]~ τ2⟩ => do
-      let (C, tys1) <- T1.spine
-      let (C2, tys2) <- T2.spine
+    | .openm x ⟨_, Ks1, 0, #(), 2, #(T1, T2), τ1 ~[K]~ τ2⟩ => do
+      let (C, _) <- T1.spine
+      let (C2, _) <- T2.spine
       if C == C2 then
 
       -- check if any thing in Γ can be used to instantiate T1 T2
@@ -260,11 +281,11 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
           | .some (C1, _), .some (C2, _) =>
             if C1 == C2 && C1 == C
             then do
-              let ⟨T1r, K1, c1, cj1⟩ <- eG.get_rep_view_or_same wf p.1.1
-              let ⟨T2r, K2, c2, cj2⟩ <- eG.get_rep_view_or_same wf p.2.1
+              let ⟨T1r, _, c1, _⟩ <- eG.get_rep_view_or_same wf p.1.1
+              let ⟨T2r, _, c2, _⟩ <- eG.get_rep_view_or_same wf p.2.1
               let σ1 <- Ty.ty_match T1 T1r
               let σ2 <- Ty.ty_match T2 T2r
-              let σ := Subst.unsafe_compose σ1 σ2
+              let σ <- Subst.paste σ1 σ2
               let τ1' := τ1[σ]
               let τ2' := τ2[σ]
 
@@ -276,33 +297,18 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
        -- let eqs := candidates.mapM (λ p : (Ty × Nat) × Ty × Nat => do )
        -- use the nontrivial equality to rebuild the eq graph
 
-              -- if τ1' == τ2' then none
-              -- else match h : Core.lookup_spine_type .openm G x with
-              -- | some ⟨na', Ks1', nb', Ks2', 2, #(T1', T2'), τ1 ~[K']~ τ2⟩ =>
-              --   if e : na == na' && (Ks1.beq Ks1' && (nb == nb' && (Ks2.beq Ks2' && (T1 == T1' && (T2 == T2' && (τ1 == τ1' && (K == K' && τ2 == τ2')))))))
-              --   then
-                   let τs := (List.range Ks1.length).reverse.map (λ x => (t#x)[σ])
-                   let ⟨_, τs⟩ := Vec.from_list τs
-                   let t1 := Term.cast t#0 c1 #p.1.2
-                   let t2 := Term.cast t#0 c2 #p.2.2
-                   let t := openm! x τs #() #(t1, t2).to
-                   let τ_inf <- t.infer_type G Δ Γ
-                   if τ_inf == τ1' ~[K]~ τ2'
-                   then return ⟨t, τ1' ~[K]~ τ2'⟩
-                   else none
-
-              --     by {
-              --        simp at e; rcases e with ⟨e1, e2, e3, e4, e5, e6, e7, e8, e9⟩; subst e1 e3 e5 e6 e7 e8 e9
-              --        replace e2 := Vec.eq_of_beq e2; simp at e2; subst e2
-              --        replace e4 := Vec.eq_of_beq e4; simp at e4; subst e4
-
-
-              --        apply some ⟨openm! x τs #() #(t1, t2).to, τ1' ~[K]~ τ2'⟩ }
-              -- else none
-
-
-                -- | _ => none
-
+              if τ1' == τ2'
+              then none
+              else
+                let τs := (List.range Ks1.length).reverse.map (λ x => (t#x)[σ])
+                let ⟨_, τs⟩ := Vec.from_list τs
+                let t1 := Term.cast t#0 c1 #p.1.2
+                let t2 := Term.cast t#0 c2 #p.2.2
+                let t := openm! x τs #() #(t1, t2).to
+                let τ_inf <- t.infer_type G Δ Γ -- cheating?
+                if τ_inf == τ1' ~[K]~ τ2'
+                then return ⟨t, τ1' ~[K]~ τ2'⟩
+                else none
             else none
           | _, _ => none)
 
