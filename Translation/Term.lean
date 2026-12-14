@@ -87,32 +87,6 @@ def Core.Ty.synth_coercion (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.T
   | _, _ => none
 
 
--- should satisfy the property if Core.Ty.ty_match n τ1 τ2 = some σ -> τ1[σ] = τ2
--- all variables above n are untouchables as they are bound
--- TODO: Depricate this function and make use of unify?
--- def Core.Ty.ty_match : (τ1 τ2 : Core.Ty) -> Option (Subst Core.Ty)  -- τ1 is the template, τ2 is the "ground" term
---   := do let ⟨_, σ⟩ <- Ty.ty_match τ1 τ2
---         return σ
--- | t#v, τ =>
---   if v < n then
---   return ⟨λ x => if x == v then .su τ else .su t#v⟩
---   else Subst.id Core.Ty
--- | gt#x, gt#y => if x == y then return Subst.id Core.Ty else none
--- | (A -:> B), (A' -:> B')
--- | (.app A B), (.app A' B') => do
---   let σ1 <- Core.Ty.ty_match n A A'
---   let σ2 <- Core.Ty.ty_match n B B'
---   return (σ1 ∘ σ2)
--- | .eq K A B, .eq K' A' B' => do
---   if K == K' then
---   let σ1 <- Core.Ty.ty_match n A A'
---   let σ2 <- Core.Ty.ty_match n B B'
---   return (σ1 ∘ σ2)
---   else none
--- | _, _ => none
-
-
-
 #eval do
   let ⟨_, σ⟩ <- Core.Ty.ty_match (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
   let σ' <- Core.Ty.unify (gt#"Eq" • t#0) (gt#"Eq" • gt#"Bool")
