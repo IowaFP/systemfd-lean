@@ -223,29 +223,62 @@ theorem synth_coercion_term_sound :
  · cases j
 
 
-def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Ppcc.EqGraph G Δ Γ): Option (List ((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ))
+def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢ G) (eG : Ppcc.EqGraph G Δ Γ) :
+  Option (List ((t : Term) ×' (τ : Ty) ×' G&Δ, Γ ⊢ t : τ))
 := G.foldlM (init := []) (λ acc x => match x with
     | .openm x ⟨_, Ks1, 0, #(), 2, #(T1, T2), τ1 ~[K]~ τ2⟩ => do
       let (C, _) <- T1.spine
       let (C2, _) <- T2.spine
       if C == C2 then
 
+      -- get global instances
+      let insts : List (Term × Ty) := G.filterMap (λ x => match x with
+        | .octor x ⟨naI, Ks1I, nbI, Ks2I, ncI, TsI, RI⟩ => do
+          let (CI, _) <- RI.spine
+          if CI == C
+          then
+
+            let σsE := (TsI.map (λ τ => match τ with
+                        | Core.Ty.eq K τ τ' => (Core.Ty.unify τ' τ)-- .map (λ x : Finset Nat × Subst Core.Ty => x.2)
+                        -- TODO: Need to do some existential escape check?
+                        | _ => return (Subst.id Core.Ty))).sequence
+            let σsE' : Vec (Subst Core.Ty) ncI <- σsE
+            let σsE'' : Subst Core.Ty := σsE'.foldr (init := Subst.id Core.Ty) (λ σ acc => Subst.compose acc σ)
+
+            let τsE := (List.range nbI).reverse.map (λ x => (t#x)[σsE''])
+            let ⟨_, τsE⟩ := Lilac.Vec.from_list τsE
+
+            let τsU := (List.range naI).reverse.map (λ x => (t#x)[σsE''])
+            let ⟨_, τsU⟩ := Lilac.Vec.from_list (τsU⟨Ren.add Core.Ty nbI⟩)
+
+            let TsI' := TsI.map (λ (x : Core.Ty) => x[σsE''])
+            let TsI' := TsI'.map (Core.Synth.synth_coercion_term G Δ Γ eG)
+            let TsI' <- TsI'.sequence
+
+            let t := inst! x τsU τsE TsI'.to
+
+            return (t, RI[σsE''])
+
+          else none
+        | _ => none)
+
       -- check if any thing in Γ can be used to instantiate T1 T2
       --
       -- Step 1.
       -- Obtain pairwise things in Γ such that they belong to the same class as T1 T2
-        let candidates := Γ.zipIdx.mkPairs
-        -- TODO: also include global contants, instance declarations
-        -- TODO: instead of Ty × Nat, do t : Term ×' τ : Ty ×' Γ ⊢ t : τ
+        let candidates : List ((Term × Ty) × (Term × Ty)) /-×' G&Δ,Γ ⊢ t : τ-/
+            := let locals := Γ.zipIdx.map (λ (τ, x) => (#x, τ))
+               (locals ++ insts).mkPairs
 
-        let candidates : List (((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ))
-          := candidates.filterMap (λ p : (Ty × Nat) × Ty × Nat =>
-          match p.1.1.spine, p.2.1.spine with
+
+        let candidates : List (((t : Term) ×' (τ : Ty) ×' G&Δ, Γ ⊢ t : τ))
+          := candidates.filterMap (λ p : (Term × Ty) × Term × Ty =>
+          match p.1.2.spine, p.2.2.spine with
           | .some (C1, _), .some (C2, _) =>
             if C1 == C2 && C1 == C
             then do
-              let ⟨T1r, _, c1, _⟩ <- eG.get_rep_view_or_same wf p.1.1
-              let ⟨T2r, _, c2, _⟩ <- eG.get_rep_view_or_same wf p.2.1
+              let ⟨T1r, _, c1, _⟩ <- eG.get_rep_view_or_same wf p.1.2
+              let ⟨T2r, _, c2, _⟩ <- eG.get_rep_view_or_same wf p.2.2
               let ⟨supp1, σ1⟩ <- Ty.ty_match T1 T1r
               let ⟨supp2, σ2⟩ <- Ty.ty_match T2 T2r
               let σ <- Subst.paste supp1 supp2 σ1 σ2
@@ -263,8 +296,8 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
               else
                 let τs := (List.range Ks1.length).reverse.map (λ x => (t#x)[σ])
                 let ⟨_, τs⟩ := Vec.from_list τs
-                let t1 := Term.cast t#0 c1 #p.1.2
-                let t2 := Term.cast t#0 c2 #p.2.2
+                let t1 := Term.cast t#0 c1 p.1.1
+                let t2 := Term.cast t#0 c2 p.2.1
                 let t := openm! x τs #() #(t1, t2).to
                 match h : t.infer_type G Δ Γ with -- Cheating?
                 | none => none
@@ -471,6 +504,19 @@ def test12 := do
   Term.infer_type [] Δ Γ t
 
 #guard test12 == some (t#4 ~[★]~ t#5)
+
+def test13 := do
+  let Δ := [★, ★, ★, ★, ★]
+  let Γ := [t#4 ~[★]~ (t#0 -:> t#2), t#4 ~[★]~ (t#1 -:> t#3)]
+  let meG := EqGraph.process_tyenv [] CtxWf Δ Γ
+  let eG <- meG
+
+  return repr eG
+  -- let ⟨t, _⟩ <- eG.ask [] CtxWf Δ Γ ★ (t#2) (t#3)
+  -- Term.infer_type [] Δ Γ t
+
+
+#eval test13
 
 end EqGraph.Test
 
