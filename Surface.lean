@@ -1,3 +1,5 @@
-import Surface.Ty
+
 import Surface.Term
-import Surface.Metatheory
+import Surface.Typing
+
+import Surface.Examples
