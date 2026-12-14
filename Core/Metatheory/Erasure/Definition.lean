@@ -73,6 +73,10 @@ theorem erasure_lst_cons [Erasure T U] {G : List T} :
 theorem erasure_lst_single [Erasure T U] {g : T} :
   ‖[g]‖ = [‖g‖] := by apply List.map_singleton
 
+@[simp]
+theorem erasure_get? [Erasure T U] {G : List T} {i : Nat} :
+  ‖G[i]?‖ = ‖G‖[i]? := by simp[Erasure.erase]
+
 instance {T : Type u} {U : Type v} [Erasure T U] : Erasure (Fun.Vec T n) (Fun.Vec U n) where
   erase v := fun n => Erasure.erase (v n)
 

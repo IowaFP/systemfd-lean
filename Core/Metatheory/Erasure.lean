@@ -50,16 +50,14 @@ theorem erasure_sim (wf : ⊢ G) :
 --   Pattern.Match ctors p ->
 --   b' = b[Constructor.subst_type ctors ++ Ts2.list.reverse.map su ++ Ts1.list.reverse.map su ++ Subst.id Ty][Constructor.subst ctors ++ Subst.id Term] ->
 --   Red G (openm! x Ts1 Ts2 ss) b'
-
 | .openm_match hd hg hp hs => by
   have hd' := erasure_data_prop hd
   have hg' := GlobalEnv.erasure_some_inst hg
   have hp' := erasure_pattern_match hp
   have hs' := erasure_openm_subst hs
-  -- exact .step (.data_match hd' hp' hs')
-  repeat sorry
-  -- exact .step (.openm_match hd' hg' hp' hs')
--- Both congruence cases are quite similar
+  simp at hg'
+  exact .step (.openm_match hd' hg' hp' hs')
+-- Both congruence cases are similar
 | @Red.match_congr G m ss' n ps bs ss i st a => by
   simp[Erasure.erase, Term.erase]
   generalize hss : ‖ss i‖  = x
