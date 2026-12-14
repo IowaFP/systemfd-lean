@@ -836,10 +836,9 @@ theorem mk_inst_mths_SI_indexing2 {Γ' : Intermediate.GlobalEnv} :
     simp [Except.bind_eq_ok_iff] at h2; rcases h2 with ⟨m_τs, h2, h3, h4, h5⟩; cases h5;
     cases k <;> simp at *
     replace h4 := mk_inst_mth_SI_shape h4;
-    rcases h2 with ⟨pat, h2, e1, e2, h3⟩
-    grind
-    sorry
-    sorry
+    rcases h4 with ⟨pat, h2, e1, e2, h⟩
+    · grind
+    · grind
   cases h
 
 theorem mk_inst_scs_SI_indexing2 {Γ' : Intermediate.GlobalEnv} :
