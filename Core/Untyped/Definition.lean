@@ -157,6 +157,12 @@ inductive Red (G : List Global) : Term -> Term -> Prop where
   Red G (ss i) (ss' i) ->
   (∀ j ≠ i, ss j = ss' j) ->
   Red G (.mtch m n ss ps bs) (.mtch m n ss' ps bs)
+-- TODO: maybe we should differentiate
+-- between data vs openm?
+| spctor_congr {ts : Fun.Vec Term n} i :
+  Red G (ts i) (ts' i) ->
+  (∀ j ≠ i, ts j = ts' j) ->
+  Red G (.spctor x ts) (.spctor x ts')
 
 notation:160 G:160 " ⊢ " t:160 " ~> " t':160 => Red G t t'
 

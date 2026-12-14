@@ -44,12 +44,6 @@ theorem erasure_sim (wf : ⊢ G) :
   have hp' := erasure_pattern_match hp
   have hs' := erasure_data_subst hs 
   exact .step (.data_match hd' hp' hs')
--- | openm_match {i : Nat} {ss : Fun.Vec Term m} :
---   Term.IsData .opn ss.to ctors ->
---   G[i]? = some (.inst x p b) ->
---   Pattern.Match ctors p ->
---   b' = b[Constructor.subst_type ctors ++ Ts2.list.reverse.map su ++ Ts1.list.reverse.map su ++ Subst.id Ty][Constructor.subst ctors ++ Subst.id Term] ->
---   Red G (openm! x Ts1 Ts2 ss) b'
 | .openm_match hd hg hp hs => by
   have hd' := erasure_data_prop hd
   have hg' := GlobalEnv.erasure_some_inst hg
@@ -90,6 +84,7 @@ theorem erasure_sim (wf : ⊢ G) :
     simp[hf]
     .exact .refl
   case _ h2 =>
-    -- exact .step (Untyped.Red.openm_congr i h2)
-    sorry
+    subst z1def
+    subst z2def
+    exact .step (Untyped.Red.spctor_congr i h2 (erasure_match_cong h))
 
