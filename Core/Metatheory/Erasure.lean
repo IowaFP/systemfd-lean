@@ -12,7 +12,7 @@ theorem erasure_sim (wf : ⊢ G) :
     rw[Erasure.erase]
     rw[erasure_sub_tm_su b]
     exact .step .beta
-| @Red.betat G t A b => by
+| .betat (b := b) (t := t) => by
   rw [erasure_subst_ty_su b t]
   simp
   exact .step .betat
@@ -20,7 +20,7 @@ theorem erasure_sim (wf : ⊢ G) :
 | .prj_fst_app | .prj_snd_app => .refl
 | .prj_fst_arr | .prj_snd_arr => .refl
 | .allc | .apptc => .refl
-| @Red.defn G x A t hdf => .step (.defn (GlobalEnv.erasure_ty wf hdf))
+| .defn hdf => .step (.defn (GlobalEnv.erasure_ty wf hdf))
 | .ctor1_congr (v := .appt _) (t := t) (t' := t') s
 | .app_congr (f := t) (f' := t') s => by
   simp[Erasure.erase, Term.erase]
@@ -88,3 +88,18 @@ theorem erasure_sim (wf : ⊢ G) :
     subst z2def
     exact .step (Untyped.Red.spctor_congr i h2 (erasure_match_cong h))
 
+-- TODO: determine sufficient condition
+-- for termination.
+theorem erasure_rev_sim (wf : ⊢ G):
+  ‖G‖ ⊢ ‖t1‖ ~> ‖t2‖ → G ⊢ t1 ~>* t2 := by
+  generalize z1def : ‖t1‖ = z1
+  generalize z1def : ‖t2‖ = z2
+  generalize Gdef : ‖G‖  = G'
+  intros h
+  match h with
+  | .beta =>
+    sorry
+  | .defn l =>
+
+    sorry
+  | _ => sorry
