@@ -234,7 +234,12 @@ def fundep_candidates {G : Core.GlobalEnv} {Δ : KindEnv} {Γ : TyEnv} (wf : ⊢
       --
       -- Step 1.
       -- Obtain pairwise things in Γ such that they belong to the same class as T1 T2
-        let candidates : List (((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ)) := Γ.zipIdx.mkPairs.filterMap (λ p : (Ty × Nat) × Ty × Nat =>
+        let candidates := Γ.zipIdx.mkPairs
+        -- TODO: also include global contants, instance declarations
+        -- TODO: instead of Ty × Nat, do t : Term ×' τ : Ty ×' Γ ⊢ t : τ
+
+        let candidates : List (((t : Term) × (τ : Ty) ×' G&Δ, Γ ⊢ t : τ))
+          := candidates.filterMap (λ p : (Ty × Nat) × Ty × Nat =>
           match p.1.1.spine, p.2.1.spine with
           | .some (C1, _), .some (C2, _) =>
             if C1 == C2 && C1 == C
