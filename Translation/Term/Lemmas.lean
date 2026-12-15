@@ -108,24 +108,17 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
 := by
   intro h
   fun_induction Surface.Term.type_directed_translate generalizing t' <;> simp at h
-  case _ ki _ lk e => -- var
-    cases h; simp at e; cases e; apply Core.Typing.var lk
+  case _ ki _ lk => -- var
+    simp [Functor.map, Except.map_eq_ok_iff] at h
+    rcases h with ⟨c, j⟩; rcases j with ⟨⟨j, h1⟩, h2⟩
     simp at ki; replace ki := Core.infer_kind_sound ki
-    apply ki
-  case _ A _ ki B lk e => -- var with coercion
-    simp [Functor.map, Except.map_eq_ok_iff] at h; rcases h with ⟨t, h1, h2⟩
-    simp [Option.toTM_some_eq_ok_iff] at h1
-    replace h1 := synth_coercion_sound h1
-    simp at ki; replace ki := Core.infer_kind_sound ki
-    subst h2
-    rcases h1 with ⟨K, h1, h2, h3⟩
-    have e := Core.Kinding.unique ki h3; subst K
+    subst h2;
     apply Core.Typing.cast (K := ★) -- K = ★
     apply Core.Kinding.var; simp
-    apply h1
-    simp; apply Core.Typing.var; apply lk; apply h2
+    apply j
+    simp; apply Core.Typing.var; apply lk
+    have lem := Core.terms_have_star_types wf j; cases lem; assumption
     simp
-
 
   case _ Δ Γ τ _ _ _ _ τU τE as _ _ _ _ _ _ _ Ts R lk ih => -- overloading/globals
     simp [bind, Except.bind_eq_ok_iff, Option.toTM_some_eq_ok_iff] at h; rcases h with ⟨KsU, h1, h2⟩
@@ -137,58 +130,52 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
     rcases e with ⟨⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩, e6⟩, e7⟩; subst e1 e2 e3 e4;
     replace e7 := Core.infer_kind_sound e7
     simp [Vec.beq_iff_eq] at e5 e6; subst e5 e6
-    generalize σdef1 : (List.map su τE.list).reverse ++ (List.map su τU.list).reverse ++ Subst.id Core.Ty = σ1 at *
-    generalize σdef2 : (List.map su (τU ++ τE).list).reverse ++ Subst.id Core.Ty = σ2 at *
-    have lemσ : σ1 = σ2 := by simp [<-σdef1, <-σdef2]
+    generalize σdef : (List.map su (τU ++ τE).list).reverse ++ Subst.id Core.Ty = σ at *
     generalize zdef : (Vec.from_list
         (List.map (fun x => Surface.Term.type_directed_translate G Δ Γ x.val.fst x.val.snd)
           (Ts[List.map su (τU ++ τE).list.reverse ++ Subst.id Core.Ty].list.zip (as.to).list).attach)) = z at *
     have lem1 := Vec.from_list_length zdef
     simp at lem1; subst lem1
-    replace h3 := synth_coercion_sound h3
+    rcases h3 with ⟨j, h3⟩
     replace lk' := Core.EntryWf.from_lookup wf lk; cases lk'; case _ lk2 lk' =>
     replace lk := lookup_ctor_implies_lookup_spine_type lk
     cases lk2; case _ Ks2 _ _ _ _ _ h9 h10 h11 h12 h13 =>
     subst t'
-    rcases h3 with ⟨K, h3, e3, e4⟩
-    replace e3 := Core.Kinding.unique e3 e7; subst e3
-    apply Core.Typing.cast (A := R[σ1]) (K := ★) (B := τ)
-    apply Core.Kinding.var (K := ★); simp;
-    apply h3
-    simp;
-    apply Core.Typing.spctor (Ts := Ts) (Ts' := Ts[σ1]) (R := R) (R' := R[σ1]) (ts := ιs.to)
-    · apply lk
-    · simp [σdef1]
-    · simp [σdef1]
-    · intro i; replace h1 := Vec.traverse_eq_pure_iff_getElem_Option h1 i; replace h1 := Core.infer_kind_sound h1; apply h1
-    · intro i; replace h := Vec.traverse_eq_pure_iff_getElem_Option h i; replace h := Core.infer_kind_sound h; apply h
-    · intro i; simp [Vec.sequence] at h5; replace h3 := Vec.traverse_eq_pure_iff_getElem_TM h5 i;
-      simp at h3; simp [<-Vec.get_to]
-      rcases z with ⟨z_len, zs⟩
-      simp at *
-      apply  @ih _ (as i)
-      · simp [<-σdef1];
-        generalize ldef : Ts[List.map su (τU ++ τE).list.reverse ++ Subst.id Core.Ty].list.zip (as.to).list = l at *
-        generalize kdef : List.map (fun x => Surface.Term.type_directed_translate G Δ Γ x.val.fst x.val.snd) l.attach = k at *
-        simp [List.map_attach_eq_pmap] at kdef;
-        have lem : l.length = z_len := by rw[<-ldef]; simp [List.length_zip]
-        have lem2 : l[i] = l[i] := by rfl
-        have lem3 : (Ts[List.map su (τU ++ τE).list.reverse ++ Subst.id Core.Ty].list.zip (as.to).list)[i]'(by grind) = l[i] := by grind
-        simp at i; simp at lem3; simp at ldef; rw[ldef]; clear ih;
-        simp [List.mem_iff_getElem]; exists i; simp [<-lem3]
-        cases z_len;
-        apply i.elim0
-        simp [Vec.get_list_to_get, <-Vec.to_get_elem]; grind
-      · clear ih; rw[<-h3]; simp at i; replace zdef := Vec.from_list_indexing2 zdef i; simp at zdef;
-        simp[zdef, <-σdef1]; cases z_len
-        apply i.elim0
-        simp [Vec.get_list_to_get]; simp [<-Vec.to_get_elem]
-    · simp [Core.lookup_ctor?]; simp [Core.Ty.is_data] at h13; split at h13 <;> try simp at h13;
-      case _ h14 => simp [h14, lk', Core.Entry.ctor?]
-    · simp; intro i hi; replace h4 := h4 i hi; simp [<-Core.Ty.FV.reflection] at h4; apply h4
+    apply Core.Typing.cast (A := R[σ]) (K := ★) (B := τ)
+    · apply Core.Kinding.var (K := ★); simp;
+    · simp [<-σdef]; apply j
+    · apply Core.Typing.spctor (Ts := Ts) (Ts' := Ts[σ]) (R := R) (R' := R[σ]) (ts := ιs.to)
+      · apply lk
+      · simp [<-σdef]
+      · simp [<-σdef]
+      · intro i; replace h1 := Vec.traverse_eq_pure_iff_getElem_Option h1 i; replace h1 := Core.infer_kind_sound h1; apply h1
+      · intro i; replace h := Vec.traverse_eq_pure_iff_getElem_Option h i; replace h := Core.infer_kind_sound h; apply h
+      · intro i; simp [Vec.sequence] at h5; replace h3 := Vec.traverse_eq_pure_iff_getElem_TM h5 i;
+        simp at h3; simp [<-Vec.get_to]
+        rcases z with ⟨z_len, zs⟩
+        simp at *
+        apply  @ih _ (as i)
+        · simp [<-σdef];
+          generalize ldef : Ts[List.map su (τU ++ τE).list.reverse ++ Subst.id Core.Ty].list.zip (as.to).list = l at *
+          generalize kdef : List.map (fun x => Surface.Term.type_directed_translate G Δ Γ x.val.fst x.val.snd) l.attach = k at *
+          simp [List.map_attach_eq_pmap] at kdef;
+          have lem : l.length = z_len := by rw[<-ldef]; simp [List.length_zip]
+          have lem2 : l[i] = l[i] := by rfl
+          have lem3 : (Ts[List.map su (τU ++ τE).list.reverse ++ Subst.id Core.Ty].list.zip (as.to).list)[i]'(by grind) = l[i] := by grind
+          simp at i; simp at lem3; simp at ldef; rw[ldef]; clear ih;
+          simp [List.mem_iff_getElem]; exists i; simp [<-lem3]
+          cases z_len;
+          apply i.elim0
+          simp [Vec.get_list_to_get, <-Vec.to_get_elem]; grind
+        · clear ih; rw[<-h3]; simp at i; replace zdef := Vec.from_list_indexing2 zdef i; simp at zdef;
+          simp[zdef, <-σdef]; cases z_len
+          apply i.elim0
+          simp [Vec.get_list_to_get]; simp [<-Vec.to_get_elem]
+      · simp [Core.lookup_ctor?]; simp [Core.Ty.is_data] at h13; split at h13 <;> try simp at h13;
+        case _ h14 => simp [h14, lk', Core.Entry.ctor?]
+      · simp; intro i hi; replace h4 := h4 i hi; simp [<-Core.Ty.FV.reflection] at h4; apply h4
+      · simp
     · simp
-    simp
-
 
   case _ τ _ _ _ _ τU τE _ _ x _ Ks1 Ks2 nc Ts R lk => -- overloading openm
     simp [bind, Except.bind_eq_ok_iff, Option.toTM_some_eq_ok_iff] at h; rcases h with ⟨KsU, h1, h⟩
@@ -197,35 +184,34 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
     split at h <;> try simp at h
     case _ ιs h3 =>
     rcases h with ⟨h, e'⟩
-    simp [Functor.map, Except.map_eq_ok_iff] at h; rcases h with ⟨c, h⟩
-    simp [Option.toTM_some_eq_ok_iff] at h; rcases h with ⟨h, e⟩; subst e
-    replace h := synth_coercion_sound h
-    rcases h with ⟨K, h7, h8, h9⟩;
+    simp [Functor.map, Except.map_eq_ok_iff] at h; rcases h with ⟨c, ⟨j, h2⟩, h3⟩
+    generalize σdef : (List.map su (τU ++ τE).list).reverse ++ Subst.id Core.Ty = σ at *
     rcases e with ⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩, e6⟩; subst e1 e2 e3 e4; simp [Vec.beq_iff_eq] at e5;
     subst e5 e6;
     replace e7 := Core.infer_kind_sound h4;
     replace lk1 := lookup_openm_implies_lookup_spine_type lk
     replace lk' := Core.EntryWf.from_lookup wf lk; cases lk'; case _ lk2 lk' =>
     cases lk2; case _ Ks2 _ _ _ _ _ h9 h10 h11 h12 h13 =>
-    generalize σdef : (List.map su τE.list).reverse ++ (List.map su τU.list).reverse ++ Subst.id Core.Ty = σ at *
-    replace e7 := Core.Kinding.unique e7 h8; subst e7
+    subst t'
     apply Core.Typing.cast (A := R[σ]) (B := τ)
-    apply Core.Kinding.var; simp; rfl
-    apply h7
-    apply Core.Typing.spctor (v := .openm) (Ts := Ts) (Ts' := Ts[σ]) (R := R) (R' := R[σ]);
-    · apply lk1
-    · simp [σdef]
-    · simp [σdef]
-    · intro i; replace h1 := Vec.traverse_eq_pure_iff_getElem_Option h1 i; replace h1 := Core.infer_kind_sound h1; apply h1
-    · intro i; apply i.elim0
-    · intro i; replace h3 := Vec.traverse_eq_pure_iff_getElem_TM h3 i;
-      generalize zdef : ιs[i] = ι at *;
-      rcases ι with ⟨t, τ, j⟩
-      simp [Vec.to_get_elem, zdef]; simp [<-e']; rw [zdef]; simp; apply j
-    · simp
-    · simp
-    · simp; replace lk := lookup_openm_implies_scrutinees_open_type wf lk'; apply lk
+    · apply Core.Kinding.var; simp; rfl
+    · simp [<-σdef]; apply j
+    · apply Core.Typing.spctor (v := .openm) (Ts := Ts) (Ts' := Ts[σ]) (R := R) (R' := R[σ]);
+      · apply lk1
+      · simp [<-σdef]
+      · simp [<-σdef]
+      · intro i;
+        replace h1 := Vec.traverse_eq_pure_iff_getElem_Option h1 i; replace h1 := Core.infer_kind_sound h1; apply h1
+      · intro i; apply i.elim0
+      · intro i; replace h3 := Vec.traverse_eq_pure_iff_getElem_TM h3 i;
+        generalize zdef : ιs[i] = ι at *;
+        rcases ι with ⟨t, τ, j⟩
+        simp [Vec.to_get_elem, zdef, <-σdef]; grind
+      · simp
+      · simp
+      · simp; replace lk := lookup_openm_implies_scrutinees_open_type wf lk'; apply lk
     simp
+
   case _ h1 => -- defn
     have e := Core.lookup_name_agrees h1
     simp [Core.Entry.name] at e; subst e
@@ -249,16 +235,14 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
     apply Core.Typing.lamt
     · replace ih := Core.terms_have_star_types wf ih; apply Core.Kinding.all; apply ih
     · apply ih
+
   case _ e _ _ ih => -- lam
     simp at e; replace e := Core.infer_kind_sound e
     simp [bind, Except.bind_eq_ok_iff] at h; rcases h with ⟨t'', h1, h2⟩
     replace ih := ih h1
-    simp [Functor.map, Except.map_eq_ok_iff, Option.toTM_some_eq_ok_iff] at h2; rcases h2 with ⟨c, h2, h3⟩
-    replace h2 := synth_coercion_sound h2; subst h3
-    rcases h2 with ⟨K, h2, h4, h5⟩;
-    have h2' := Core.terms_have_star_types wf h2
-    cases h4; cases h5;
-    apply Core.Typing.cast (K := ★); apply Core.Kinding.var; simp; apply h2; simp;
+    simp [Functor.map, Except.map_eq_ok_iff] at h2; rcases h2 with ⟨c, ⟨j, h2⟩, h3⟩
+    subst h3
+    apply Core.Typing.cast (K := ★); apply Core.Kinding.var; simp; apply j; simp;
     · apply Core.Typing.lam
       · assumption
       · apply ih
@@ -324,17 +308,17 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
 
   case _ ih => -- annot
     simp [bind, Except.bind_eq_ok_iff] at h; rcases h with ⟨t'', h1, h2⟩
-    simp [Functor.map, Except.map_eq_ok_iff, Option.toTM_some_eq_ok_iff] at h2; rcases h2 with ⟨c, h2, h3⟩
-    replace h2 := synth_coercion_sound h2
-    subst t'; replace ih := ih h1; rcases h2 with ⟨K, h2, h3, h4⟩
+    simp [Functor.map, Except.map_eq_ok_iff] at h2;
+    rcases h2 with ⟨c, h2, h3⟩
+    rcases h2 with ⟨j, h2⟩
+    subst t'; replace ih := ih h1;
     have h1' := Core.terms_have_star_types wf ih
-    have e := Core.Kinding.unique h3 h1'; subst e
+    have h3 := Core.terms_have_star_types wf j; cases h3
     apply Core.Typing.cast (K := ★);
     · apply Core.Kinding.var; simp
-    · apply h2
+    · apply j
     · simp; apply ih
     · simp
-
 
 #print axioms type_directed_translation_soundness
 

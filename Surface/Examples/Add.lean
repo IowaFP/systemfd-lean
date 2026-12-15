@@ -21,12 +21,6 @@ def add_env : GlobalEnv := [
   -- class Add a b c | a b -> c
   .classDecl "Add" #(★, ★, ★) [("fdAdd", [1,2], 0)] [] [],
 
-  -- class Even n b | n -> b
-  .classDecl "Even" #(★, ★) [("fdEven", [1], 0)] [] [],
-
-  -- class Odd n b | n -> b
-  .classDecl "Odd" #(★, ★) [("fdOdd", [1], 0)] [] [],
-
   -- data Suc n
   .data (n := 0) "Succ" (★ -:> ★) #(),
 
@@ -35,38 +29,38 @@ def add_env : GlobalEnv := [
 
   ]
 
-#guard (do
+
+def mG := do
   let benv' <- Translation.translate_SI add_env
-  let Γ <- Translation.translate_IC benv'
-  return Γ.wf_globals).isOk
+  Translation.translate_IC benv'
 
 #guard (do
-  let benv' <- Translation.translate_SI add_env
-  let Γ <- Translation.translate_IC benv'
+  let G <- mG
+  return G.wf_globals).isOk
+
+#guard (do
+  let Γ <- mG
   return Γ.check_open_exhaustive).isOk
 
 
 #guard (do
-  let benv' <- (Translation.translate_SI add_env)
-  let benv' <- Translation.translate_IC benv'
+  let G <- mG
   let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
-  let ZeroPlusThree <- Translation.Core.Ty.synth_term  benv' [] [] (((gt#"Add" • (gt#"Zero")) • three) • three)
+  let ZeroPlusThree <- Translation.Core.Ty.synth_term  G [] [] (((gt#"Add" • (gt#"Zero")) • three) • three)
   return ZeroPlusThree.1).isOk
 
 #guard (do
-  let benv' <- (Translation.translate_SI add_env)
-  let benv' <- Translation.translate_IC benv'
+  let G <- mG
   let one : Core.Ty := gt#"Succ" • gt#"Zero"
   let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
-  let OnePlusThree <- Translation.Core.Ty.synth_term  benv' [] [] (((gt#"Add" • one) • three) • (gt#"Succ" • three))
+  let OnePlusThree <- Translation.Core.Ty.synth_term  G [] [] (((gt#"Add" • one) • three) • (gt#"Succ" • three))
   return OnePlusThree.1).isOk
 
 #guard (do
-  let benv' <- (Translation.translate_SI add_env)
-  let benv' <- Translation.translate_IC benv'
+  let G <- mG
   let one : Core.Ty := gt#"Succ" • gt#"Zero"
   let three : Core.Ty := gt#"Succ" • (gt#"Succ" • (gt#"Succ" • gt#"Zero"))
-  let OnePlusThree <- Translation.Core.Ty.synth_term  benv' [] [] (((gt#"Add" • one) • three) • three)
+  let OnePlusThree <- Translation.Core.Ty.synth_term  G [] [] (((gt#"Add" • one) • three) • three)
   return OnePlusThree.1).isNotOk
 
 end Surface.Examples.Add

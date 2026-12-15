@@ -34,7 +34,6 @@ def toTM (e : Std.Format) : Option α -> Except Std.Format α
 end Option
 
 
-
 theorem Except.bind_eq_ok_iff {α : Type u_1} {β : Type u_2} {ε : Type u_3} {b : β} {x : Except ε α} {f : α → Except ε β} :
   x.bind f = .ok b ↔ ∃ (a : α), x = .ok a ∧ f a = .ok b
 := by
@@ -137,7 +136,8 @@ partial def Core.Ty.synth_term' (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : C
 
       let ts : List ((t : Core.Term) ×' ((τ' : Core.Ty) ×' (G&Δ, Γ ⊢ t : τ'))) <- candidates.tryM (λ x =>
         match lk : Core.lookup_spine_type .openm G x with
-        | some ⟨na, Ks1, 0, Ks2, nc, Ts, R⟩ => do -- all open methods have no existentially quantifed variables so we should be fine here
+        | some ⟨na, Ks1, 0, Ks2, nc, Ts, R⟩ => do
+          -- all open methods have no existentially quantifed variables so we should be fine here
           let (cls, tys) <- Option.toTM "synth_term' τ.spine" $ τ.spine
           let tys' := Vec.from_list tys
           if e : na == tys'.1 then
@@ -292,7 +292,6 @@ theorem Vec.fun_sum_le {e : Surface.Term} {vs : Fun.Vec Surface.Term n}:
   simp [<-lem]; apply h
 
 
-
 -- @[simp, grind]
 def Surface.Term.type_directed_translate
   (G : Core.GlobalEnv) (Δ : Core.KindEnv) (Γ : Core.TyEnv) (τ : Core.Ty) :
@@ -301,19 +300,8 @@ def Surface.Term.type_directed_translate
   if h : (τ.infer_kind G Δ).isEqSome (★) then
   match Γ[x]? with
   | some τ' =>
-    if τ == τ'
-    then
-      return #x
-    else
-      let c <- Option.toTM ("var synth_coercion"
-            ++ "G :" ++ G.repr max_prec ++  Std.Format.line
-            ++ "Δ : " ++ Δ.repr max_prec ++ Std.Format.line
-            ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
-            ++ "τ' : " ++ τ'.repr max_prec ++ Std.Format.line
-            ++ "τ : " ++  τ.repr max_prec ++ Std.Format.line)
-            $ (Core.Ty.synth_coercion G Δ Γ τ' τ)
-           -- (Core.Ty.synth_term G Δ Γ (τ' ~[★]~ τ))
-      return (.cast t#0 c #x)
+    let c <- Core.Ty.synth_term G Δ Γ (τ' ~[★]~ τ)
+    return (.cast t#0 c.1 #x)
   | _ => .error "var translate"
   else .error "var τ kind"
 | .global (n := n) (m := m) (p := p) x τU τE as =>
@@ -326,19 +314,12 @@ def Surface.Term.type_directed_translate
     if h : n == n' && m == m' && x == x' && p == p' && KsU.beq Ks1 && KsE.beq Ks2
        && (R[σ].infer_kind G Δ).isEqSome (★) && ((List.range n').map (·+ m')).all ((R.fv ·))
     then
-      let c <- Option.toTM (".octor synth_coercion"
-            ++ "G :" ++ G.repr max_prec ++  Std.Format.line
-            ++ "Δ : " ++ Δ.repr max_prec ++ Std.Format.line
-            ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
-            ++ "R : " ++ R.repr max_prec ++ Std.Format.line
-            ++ "τ : " ++  τ.repr max_prec ++ Std.Format.line)
-            $ Core.Ty.synth_coercion G Δ Γ R[σ] τ
-      -- let c <- Core.Ty.synth_coercion G Δ Γ (R[σ] ~[★]~ τ)
+      let c <- Core.Ty.synth_term G Δ Γ (R[σ] ~[★]~ τ)
       let τs_ts := List.zip (Ts[σ].list) (as.to.list)
       let as' := τs_ts.attach.map (λ x => Term.type_directed_translate G Δ Γ x.val.1 x.val.2)
       let as' := Vec.from_list as'
       let as' <- as'.2.sequence
-      return (.cast t#0 c (ctor! x τU τE as'.to))
+      return (.cast t#0 c.1 (ctor! x τU τE as'.to))
     else .error "global translate"
   | .some (.openm x' ⟨n', Ks1, m', Ks2, _, Ts, R⟩) => do
     let KsU <- Option.toTM ("translation ctor kind check τU " ++ τU.repr max_prec) $ (τU.map (Core.Ty.infer_kind G Δ ·)).sequence
@@ -349,26 +330,13 @@ def Surface.Term.type_directed_translate
       match ιs.sequence with
       | .ok ιs =>
         if h : ιs.map (·.2.1) == Ts[σ] then
-        let c <- Option.toTM ("global openm synth_coercion" ++ Std.Format.line
-            ++ "G :" ++ G.repr max_prec ++  Std.Format.line
-            ++ "Δ : " ++ Δ.repr max_prec ++ Std.Format.line
-            ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
-            ++ "R : " ++ R.repr max_prec ++ Std.Format.line
-            ++ "τ : " ++  τ.repr max_prec ++ Std.Format.line)
-            $ Core.Ty.synth_coercion G Δ Γ R[σ] τ
-        return (.cast t#0 c (openm! x τU τE (ιs.map (·.1)).to))
+        let c <- Core.Ty.synth_term G Δ Γ (R[σ] ~[★]~ τ)
+        return (.cast t#0 c.1 (openm! x τU τE (ιs.map (·.1)).to))
         else .error "translate synth"
       | .error c => .error c
-    else .error $ "openm translate if " ++ m.repr ++ " " ++ " " ++ n.repr ++ " " ++ n'.repr -- ++ " " ++ p.repr ++ " " ++ p'.repr
+    else .error $ "openm translate if " ++ m.repr ++ " " ++ " " ++ n.repr ++ " " ++ n'.repr
   | .some (.defn s τ' T) => do
-    let c <- -- Option.toTM ("global synth_coercion" ++ Std.Format.line
-            -- ++ "G :" ++ G.repr max_prec ++  Std.Format.line
-            -- ++ "Δ : " ++ Δ.repr max_prec ++ Std.Format.line
-            -- ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
-            -- ++ "τ exp : " ++ τ.repr max_prec ++ Std.Format.line
-            -- ++ "τ given : " ++  τ'.repr max_prec ++ Std.Format.line)
-            --  $
-             Core.Ty.synth_term G Δ Γ (τ' ~[★]~ τ)
+    let c <- Core.Ty.synth_term G Δ Γ (τ' ~[★]~ τ)
     return (Core.Term.cast t#0 c.1 d#s)
   | _ => .error "global translate"
 
@@ -384,14 +352,8 @@ def Surface.Term.type_directed_translate
   match τ with
   | .arrow A' B => -- What if τ is a variable that is coercible to an arrow?
     let t' <- type_directed_translate G Δ (A :: Γ) B t
-    let c <- Option.toTM ("lam synth_coercion" ++ Std.Format.line
-            ++ "G :" ++ G.repr max_prec ++  Std.Format.line
-            ++ "Δ : " ++ Δ.repr max_prec ++ Std.Format.line
-            ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
-            ++ "A -:> B : " ++ (A -:> B).repr max_prec ++ Std.Format.line
-            ++ "A' -:> B : " ++  (A' -:> B).repr max_prec ++ Std.Format.line)
-             $ Core.Ty.synth_coercion G Δ Γ (A -:> B) (A' -:> B)
-    return (Core.Term.cast t#0 c (λ[A] t'))
+    let c <- Core.Ty.synth_term G Δ Γ ((A -:> B) ~[★]~ (A' -:> B))
+    return (Core.Term.cast t#0 c.1 (λ[A] t'))
   | _ => .error "lam translate"
   else .error "lam translate kind check"
 
@@ -445,16 +407,8 @@ def Surface.Term.type_directed_translate
 
 | .annot t τt => do
   let t' <- type_directed_translate G Δ Γ τt t
-  let c <- Option.toTM ("synth_coercion"
-            ++ "G :" ++ G.repr max_prec ++  Std.Format.line
-            ++ "Δ : " ++ Δ.repr max_prec ++ Std.Format.line
-            ++ "Γ : " ++  Γ.repr max_prec ++ Std.Format.line
-            ++ "τt : " ++ τt.repr max_prec ++ Std.Format.line
-            ++ "τ : " ++  τ.repr max_prec ++ Std.Format.line)
-           $ Core.Ty.synth_coercion G Δ Γ τt τ
-  return .cast t#0 c t'
-
--- | t => .error $ "translate doesn't handle" ++ t.repr max_prec
+  let c <- Core.Ty.synth_term G Δ Γ (τt ~[★]~ τ)
+  return .cast t#0 c.1 t'
 
 termination_by
   t => t.size

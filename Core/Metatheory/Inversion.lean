@@ -253,5 +253,10 @@ theorem data_type_value_inversion {G : GlobalEnv} (wf : ⊢ G) :
 | .lamt, j1, j2 => by cases j1; simp [Ty.data?] at j2
 | .refl, j1, j2 => by cases j1; simp [Ty.data?] at j2
 
+theorem coercion_between_same_kinded_types {G : GlobalEnv} :
+  G&Δ ⊢ (A ~[K]~ B) : ★ ->
+  G&Δ ⊢ A : K ∧   G&Δ ⊢ B : K
+:= by intro h; cases h; grind
+
 
 end Core
