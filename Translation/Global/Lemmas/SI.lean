@@ -217,7 +217,7 @@ theorem mk_inst_fd_SI_exhaustive {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :
 := by intro h1 h2 h3 h4 h5 h6
       unfold mk_inst_fd_SI at h1
       split at h1 <;> try simp at h1
-      case _ fd_τs _ _ _ _ _ _ _ e =>
+      case _ fd_τs _ _ _ Ks1 _ _ _ e =>
       simp at e; rcases e with ⟨e1, e2, e3⟩; subst e1 e2 e3;
       simp [Intermediate.lookup] at h1
       simp [bind, Except.bind_eq_ok_iff] at h1; rcases h1 with ⟨s1, tys1, h6, h7⟩
@@ -249,13 +249,16 @@ theorem mk_inst_fd_SI_exhaustive {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :
           have lem' := lem
           simp [List.getElem?_eq_some_iff] at lem'; rcases lem' with ⟨hi, lem⟩
           simp [List.getElem?_cons_succ]
+          generalize qdef : (idx_fiddling (fun x => (List.map (fun x => ↑x) dms).contains x) (fun x => x == ↑det)
+                              (List.drop na' Ks1.list).length (List.range na').reverse
+                              ((List.drop na' Ks1.list).length - 1)) = q at *
+
           generalize z1def : (Intermediate.get_all_odata cls_name Γ).map _ = z1 at *
           have zlen : z1.length = (Intermediate.get_all_odata cls_name Γ).length := by grind
           have hi' : j < z1.length := by grind
           simp [List.getElem?_append_left hi', List.getElem?_eq_some_iff];
-          simp [<-z1def, lem]; apply And.intro; grind; constructor; exists n1; exists n2;
-          sorry
-          sorry
+          simp [<-z1def, lem];
+          grind
         case _ e =>  -- qs1 = qs2
           subst e; exists 0; simp
       case _ h =>
@@ -268,6 +271,9 @@ theorem mk_inst_fd_SI_exhaustive {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :
           have e : (qs2 = qs1) = False := by grind
           replace h4 := Intermediate.lookup_ctor?_strengthen_inst h4 (by grind)
           have lem := Intermediate.get_all_odata_exhaustive h4 h5
+          generalize qdef : (idx_fiddling (fun x => (List.map (fun x => ↑x) dms).contains x) (fun x => x == ↑det)
+                              (List.drop na' Ks1.list).length (List.range na').reverse
+                              ((List.drop na' Ks1.list).length - 1)) = q at *
           generalize z1def : (Intermediate.get_all_odata cls_name Γ).map _ = z1 at *
           rcases lem with ⟨j, n1, n2, lem⟩; exists j + z1.length + 1
           have lem' := lem
@@ -276,7 +282,7 @@ theorem mk_inst_fd_SI_exhaustive {Γ : Intermediate.GlobalEnv} (wf : ⊢ Γ) :
           have zlen : z1.length = (Intermediate.get_all_odata cls_name Γ).length := by grind
           have hi' : z1.length ≤ (j + z1.length) := by grind
           simp [List.getElem?_append_right hi', List.getElem?_eq_some_iff, lem]
-          apply And.intro; grind; sorry
+          grind
         case _ e => subst e; exists 0; simp
 
 theorem mk_inst_fds_SI_exhaustive {Γ : Intermediate.GlobalEnv} {fdτs : List (String × List (Fin na') × Fin na' × Core.SpineTy)} (wf : ⊢ Γ):

@@ -148,8 +148,10 @@ theorem type_directed_translation_soundness {G : Core.GlobalEnv} (wf : ⊢ G) :
       · apply lk
       · simp [<-σdef]
       · simp [<-σdef]
-      · intro i; replace h1 := Vec.traverse_eq_pure_iff_getElem_Option h1 i; replace h1 := Core.infer_kind_sound h1; apply h1
-      · intro i; replace h := Vec.traverse_eq_pure_iff_getElem_Option h i; replace h := Core.infer_kind_sound h; apply h
+      · intro i; replace h1 := Vec.traverse_eq_pure_iff_getElem_Option h1 i;
+        replace h1 := Core.infer_kind_sound h1; apply h1
+      · intro i; replace h := Vec.traverse_eq_pure_iff_getElem_Option h i;
+        replace h := Core.infer_kind_sound h; apply h
       · intro i; simp [Vec.sequence] at h5; replace h3 := Vec.traverse_eq_pure_iff_getElem_TM h5 i;
         simp at h3; simp [<-Vec.get_to]
         rcases z with ⟨z_len, zs⟩

@@ -106,6 +106,13 @@ def mk_inst_scs_SI (Γ' : Intermediate.GlobalEnv) (C iname : String) :
   let m_τ_t <- mk_inst_sc_SI Γ' C iname spTy
   return .cons (mn, m_τ_t) τs_mths
 
+def idx_fiddling (is_determiner is_determinant : Nat -> Bool) (shift_length : Nat) (idxs : List Nat) (init : Nat) : (List Nat × Nat × Nat) :=
+        idxs.foldl (init := ([], init, 0)) (λ acc x =>
+          if is_determiner x
+          then (acc.1 ++ [x + shift_length], acc.2.1, acc.2.2)
+          else (acc.1 ++ [acc.2.1], acc.2.1 - 1, if is_determinant x then acc.2.1 else acc.2.2))
+
+
 def mk_inst_fd_SI (Γ' : Intermediate.GlobalEnv) (C iname mn : String) (τ : List (Fin n) × Fin n × Core.SpineTy):
   TM (List (String × (m : Nat) × Core.Pattern m)) :=
   match τ with
@@ -136,13 +143,7 @@ def mk_inst_fd_SI (Γ' : Intermediate.GlobalEnv) (C iname mn : String) (τ : Lis
       let is_determiner : Nat -> Bool := λ x => (dms.map (λ x => x.toNat)).contains x
       let is_determinant : Nat -> Bool := λ x => x == det.toNat
 
-      let idx_fiddling (idxs : List Nat) (init : Nat) : (List Nat × Nat × Nat) :=
-        idxs.foldl (init := ([], init, 0)) (λ acc x =>
-          if is_determiner x
-          then (acc.1 ++ [x + κs2.length], acc.2.1, acc.2.2)
-          else (acc.1 ++ [acc.2.1], acc.2.1 - 1, if is_determinant x then acc.2.1 else acc.2.2))
-
-      let idxs := (idx_fiddling (List.range nai).reverse (κs2.length - 1)).1
+      let idxs := (idx_fiddling is_determiner is_determinant κs2.length (List.range nai).reverse (κs2.length - 1)).1
 
       let ⟨nai', idxs'⟩ := Vec.from_list idxs
       -- TODO: Need to lookup the arities of the other constructors.
