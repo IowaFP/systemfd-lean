@@ -14,6 +14,7 @@ inductive Global where
 | defn : String -> Core.Ty -> Term -> Global
 | classDecl : {kc : Nat} ->
   String -> Vec Core.Kind kc ->
+  List (Fin kc) -> -- the kinds that are relevant to Class
   List (String × List (Fin kc) × Fin kc) -> -- FDS
   List (String × String × List (Fin kc)) -> -- SCS
   List (String × Core.SpineTy) -> -- methods
@@ -34,7 +35,7 @@ def Global.repr (_ : Nat) : (a : Global) -> Std.Format
 | .defn n T t =>
   ".defn " ++ n ++ " " ++ (T.repr max_prec)
   ++ Std.Format.nest 4 (Std.Format.align true ++ t.repr max_prec)
-| .classDecl s Ks fds scs methods =>
+| .classDecl s Ks kis fds scs methods =>
   ".class " ++ s ++ " : " ++ Ks.repr max_prec ++ " where" ++ Std.Format.line
     ++ "|"  ++ scs.repr max_prec
     ++ "|" ++ fds.repr max_prec
@@ -121,7 +122,7 @@ def mk_method_om (cls : String) (cls_params : Vec Core.Kind kc) (R : Core.SpineT
 
 
 -- Pre-conditions : Determiners.length < kc
--- Determiners are sorted
+-- Determiners are sorted and unique
 -- F t u v | t -> u
 -- Determiners are [t]
 -- Non-determiners are [v]
@@ -171,7 +172,7 @@ def lookup (x : String) : GlobalEnv -> Option (Entry)
   else ctors'.foldr (init := lookup x tl) Option.or
 | .cons (.defn y a b) tl =>
   if x == y then return .defn y a b else lookup x tl
-| .cons (.classDecl (kc := kc) y Ks fds scs ms) tl =>
+| .cons (.classDecl (kc := kc) y Ks kis fds scs ms) tl =>
   if x == y then return .odata y Ks fds scs ms else
 
   let ms_mb : Option (String × Core.SpineTy) := ms.find? (λ (mn, _) => x == mn)
