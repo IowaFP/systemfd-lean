@@ -16,17 +16,23 @@ open LeanSubst
 
 def TypeFunctionCtx : GlobalEnv := [
 
+  -- fnot : ∀ a. F Int a => a -> a
+  -- fnot = Λ ★. λ F Int a. not
   .defn "fnot" (∀[★] (((gt#"F" • gt#"Int") • t#0) -:> t#0 -:> t#0))
         (Λˢ[★]λˢ[((gt#"F" • gt#"Int") • t#0)] (g`#"not" `•ᵤ #() `•ₑ #() `•ₜ .nil)),
 
+  -- inst F a b => F (Maybe a) (Maybe b)
   .instDecl "FMM" ⟨2 , #(★, ★), 2, #(★, ★),
           3, #(t#3 ~[★]~ (gt#"Maybe" • t#1), t#2 ~[★]~ (gt#"Maybe" • t#0), (gt#"F" • t#1) • t#0),
              ((gt#"F" • t#3) • t#2)⟩ [],
 
+  -- inst F Int Bool
   .instDecl "FIB" ⟨2, #(★, ★), 0, #(), 2, #(t#1 ~[★]~ gt#"Int", t#0 ~[★]~ gt#"Bool"), (gt#"F" • t#1) • t#0⟩ [],
 
+  -- class F a b | a -> b
   .classDecl "F" #(★, ★) [⟨"fdF", [1], 0⟩] [] [],
 
+  -- data Int
   .data "Int" ★ #()
 
   ] ++ Surface.Examples.Maybe.mbenv

@@ -25,6 +25,10 @@ def benv_ord : GlobalEnv := [
   .instDecl "EvenZeroR" ⟨2, #(★, ★), 0, #(), 2, #(t#1 ~[★]~ gt#"Zero", t#0 ~[★]~ gt#"TrueT"),
             (gt#"EvenR" • t#1) • t#0⟩ [],
 
+  -- instance Odd Zero False
+  .instDecl "OddZeroR" ⟨2, #(★, ★), 0, #(), 2, #(t#1 ~[★]~ gt#"Zero", t#0 ~[★]~ gt#"FalseT"),
+            (gt#"OddR" • t#1) • t#0⟩ [],
+
   -- class EvenR n b
   .classDecl "EvenR" #(★, ★) [] [] [],
 
